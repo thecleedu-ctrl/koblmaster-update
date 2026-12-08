@@ -54,6 +54,7 @@ function renderNav() {
   $('#tabs').innerHTML = TABS.map(([k, n]) => `<button data-v="${k}" ${view === k || (view === 'post' && k === 'archive') || (view === 'refreshPlan' && k === 'refresh') || (view === 'top1' && k === 'strategy') ? 'aria-current="page"' : ''}>${n}${need[k] ? '<span class="dot" title="할 일이 있습니다"></span>' : ''}</button>`).join('');
   $('#brandSub').textContent = S.settings.academy ? `${S.settings.academy} 블로그` : '학원 블로그 글 쓰는 도구';
   $('#ownerBtn').hidden = !S.owner; // 원장 맥에만 보인다
+  $('#brandVer').textContent = `v${S.version}${S.release ? ` · 판 ${S.release}` : ''}`;
   const e = S.engine;
   drawEngine();
 }
