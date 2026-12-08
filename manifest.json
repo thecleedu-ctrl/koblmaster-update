@@ -1,8 +1,8 @@
 {
  "app": "koblmaster",
- "seq": 5,
+ "seq": 6,
  "version": "1.4.0",
- "commit": "7fec209",
+ "commit": "f4fa00b",
  "files": {
   "data/GEO규칙.md": "90d4ea939951a9d2a34740bc0dfeb35a39ffa4b534fb866cd7a61a98117bbf1f",
   "data/faq-bank.json": "f2ed32d64f1494b14848e6cc81601b264671ff105c166a252cc323df0bfe4b3c",
