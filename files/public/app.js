@@ -37,6 +37,7 @@ const TABS = [
   ['write', '지금 쓰기'],
   ['titles', '제목 200선'],
   ['strategy', '전략'],
+  ['schools', '학교별 페이지'],
   ['refresh', '글 살리기'],
   ['schedule', '예약'],
   ['archive', '보관함'],
@@ -855,6 +856,33 @@ function mdLite(md) {
   const inl = (s) => s.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>');
   return esc(md).replace(/^&lt;!--.*--&gt;\n?/, '').split('\n').map((l) => (/^#{2,3} /.test(l) ? `<h3>${inl(l.replace(/^#+ /, ''))}</h3>` : /^\s+[-*] /.test(l) ? `<li class="sub">${inl(l.replace(/^\s+[-*] /, ''))}</li>` : /^[-*] /.test(l) ? `<li>${inl(l.slice(2))}</li>` : l.trim() ? `<p>${inl(l)}</p>` : '')).join('').replace(/(<li(?: class="sub")?>.*?<\/li>)+/g, (m) => `<ul>${m}</ul>`);
 }
+/* ───── 학교별 페이지 ───── */
+VIEWS.schools = async () => {
+  const { schools } = await api('/api/school-pages');
+  main.innerHTML = `<h1>학교별 페이지</h1>
+  <p class="lead">관내 학교마다 「○○ 영어 내신 대비」 홈페이지 글을 만듭니다. 학부모가 검색하거나 AI 검색에 물었을 때 답이 되는 페이지입니다. <b>메모 칸에 적힌 사실로만</b> 쓰고, 메모가 없는 학교는 만들지 않습니다.</p>
+  ${schools.length ? '' : '<div class="note">정체성에서 관내 학교를 먼저 적어 주세요.</div>'}
+  ${schools.map((x, i) => `<div class="card" data-i="${i}">
+    <h2>${esc(x.school)}</h2>
+    <label for="sn${i}">이 학교에 대해 아는 사실 <small>교과서·부교재, 시험 문항 수·서술형 비중, 자주 나오는 유형, 출제 경향. 몇 년 몇 학기 시험인지 함께 적어 주세요</small></label>
+    <textarea id="sn${i}" rows="5" placeholder="예) 교과서: 고1 YBM(박준언)&#10;2025년 2학기 기말 고1: 26문항, 서술형 2문항 20점, 빈칸추론·대의파악 비중이 큼">${esc(x.note)}</textarea>
+    <div class="btns"><button class="b quiet" data-op="save">메모 저장</button><button class="b sub" data-op="make">${x.url ? '다시 만들기' : '페이지 만들기'}</button>${x.url ? '<button class="b quiet" data-op="open">페이지 열기</button>' : ''}${KoblProgress.tag('homepage')}</div><div id="sst${i}"></div></div>`).join('')}`;
+  main.onclick = async (ev) => {
+    const op = ev.target.dataset.op; if (!op) return;
+    const card = ev.target.closest('.card'), x = schools[Number(card.dataset.i)], text = card.querySelector('textarea').value;
+    try {
+      if (op === 'open') return window.open(x.url, '_blank');
+      await api('/api/school-pages/note', { school: x.school, text });
+      if (op === 'save') return toast('메모를 저장했습니다');
+      if (!text.trim()) return toast('메모 칸에 아는 사실을 먼저 적어 주세요');
+      const { job } = await api('/api/school-pages', { school: x.school });
+      const lp = live(`#sst${card.dataset.i}`, 'homepage'); const r = await waitJob(job, lp.update); lp.stop();
+      if (!r.ok) { $(`#sst${card.dataset.i}`).innerHTML = engineError(r.engineError); return; }
+      toast(`${x.school} 페이지를 만들었습니다`); window.open(r.url + '?t=' + Date.now(), '_blank', 'noopener');
+      go('schools');
+    } catch (e) { toast(e.message); }
+  };
+};
 VIEWS.strategy = async () => {
   const d = await api('/api/strategy');
   const L = await api('/api/learn');

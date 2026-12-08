@@ -28,6 +28,7 @@ import * as material from './lib/material.mjs';
 import * as homepage from './lib/homepage.mjs';
 import * as seo from './lib/seo.mjs';
 import * as gate from './lib/gate.mjs';
+import * as schoolpage from './lib/schoolpage.mjs';
 import * as remote from './lib/remoteupdate.mjs';
 import os from 'node:os';
 
@@ -218,6 +219,13 @@ async function api(req, res, url) {
     if (b.rankKeywords) b.rankKeywords = clean(b.rankKeywords);
     store.saveSettings(b);
     return send(res, 200, state());
+  }
+  if (p === '/api/school-pages' && m === 'GET') return send(res, 200, { schools: schoolpage.list() });
+  if (p === '/api/school-pages/note' && m === 'POST') { const b = await json(req); schoolpage.saveNote(String(b.school || ''), b.text); return send(res, 200, { schools: schoolpage.list() }); }
+  if (p === '/api/school-pages' && m === 'POST') {
+    const b = await json(req), name = String(b.school || '');
+    if (!schoolpage.schools().includes(name)) return send(res, 400, { error: '관내 학교에 없는 이름입니다.' });
+    return send(res, 200, { job: startJob(() => schoolpage.make(name)) });
   }
   if (p === '/api/logo' && m === 'POST') {
     if (url.searchParams.get('remove')) { fs.rmSync(file('로고.png'), { force: true }); return send(res, 200, { ok: true, logo: false }); }
@@ -583,6 +591,7 @@ export function createServer() {
       if (url.pathname.startsWith('/owner')) { const o = await owner(); return o ? o.handle(req, res, url, { send, readBody }) : send(res, 404, { error: '없는 화면입니다.' }); }
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       if (url.pathname === '/logo.png') return fs.existsSync(file('로고.png')) ? serveFile(res, file('로고.png')) : send(res, 404, { error: '로고가 없습니다.' });
+      if (url.pathname.startsWith('/school-pages/')) { const f = inside(schoolpage.dir(), decodeURIComponent(url.pathname.slice(14))); return f ? serveFile(res, f) : send(res, 403, { error: '열 수 없는 경로입니다.' }); }
       if (url.pathname.startsWith('/files/')) {
         const parts = url.pathname.slice(7).split('/').map(decodeURIComponent);
         const id = parts.shift();

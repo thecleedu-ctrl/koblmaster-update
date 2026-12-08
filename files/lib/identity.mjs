@@ -7,7 +7,7 @@ import * as engine from './engine.mjs';
 const ID = '정체성.md';
 const SEO = 'SEO.md';
 
-function editionDir() {
+export function editionDir() {
   return path.join(appDir, 'editions', edition().edition === 'academy' ? 'academy' : 'distribution');
 }
 // 처음 켤 때 판에 든 문서와 설정을 자료 폴더에 깐다. 이미 있으면 건드리지 않는다.
