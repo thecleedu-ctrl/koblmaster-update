@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>코블마스터 사용 코드 등록</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#e1ece5;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#1f3a2c}
+main{background:#fff;border-radius:16px;padding:36px 40px;width:min(440px,90vw);box-shadow:0 8px 30px #0001}
+h1{font-size:22px;margin:0 0 8px}p{line-height:1.6;margin:0 0 18px;color:#44594d}
+input{width:100%;box-sizing:border-box;font-size:18px;padding:12px;border:2px solid #9fbfac;border-radius:10px;letter-spacing:1px}
+label{display:flex;gap:8px;align-items:flex-start;margin:14px 0;font-size:14px;line-height:1.5}
+button{width:100%;font-size:17px;padding:13px;border:0;border-radius:10px;background:#2f7a4d;color:#fff;cursor:pointer}
+button:disabled{opacity:.5}#msg{min-height:24px;margin-top:12px;font-size:15px}.bad{color:#b3261e}.good{color:#2f7a4d}
+</style></head>
+<body><main>
+<h1>사용 코드 등록</h1>
+<p>코블마스터를 주신 분께 받은 <b>사용 코드</b>를 넣어 주세요. 이 PC 에서 한 번만 등록하면 됩니다.</p>
+<form id="f"><input id="code" autocomplete="off" placeholder="사용 코드" required>
+<label><input type="checkbox" id="terms" style="width:auto" required> 이 프로그램을 받은 학원 안에서만 쓰고, 다른 곳에 복사하거나 나누어 주지 않겠습니다.</label>
+<button id="go">등록하기</button></form>
+<div id="msg"></div>
+</main>
+<script>
+const msg = document.getElementById('msg'), go = document.getElementById('go');
+setInterval(() => fetch('/api/ping', { method: 'POST', body: '{}' }).catch(() => {}), 30000);
+document.getElementById('f').onsubmit = async (e) => {
+  e.preventDefault(); go.disabled = true; msg.className = ''; msg.textContent = '확인하는 중입니다…';
+  try {
+    const r = await fetch('/api/license', { method: 'POST', body: JSON.stringify({ code: document.getElementById('code').value.trim() }) }).then((x) => x.json());
+    if (r.ok) { msg.className = 'good'; msg.textContent = '등록되었습니다. 코블마스터를 엽니다.'; setTimeout(() => location.replace('/'), 900); return; }
+    msg.className = 'bad'; msg.textContent = r.reason || '등록하지 못했습니다.';
+  } catch { msg.className = 'bad'; msg.textContent = '코블마스터와 연결되지 않았습니다. 프로그램을 다시 켜 주세요.'; }
+  go.disabled = false;
+};
+</script></body></html>

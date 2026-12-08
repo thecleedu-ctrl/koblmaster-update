@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>잉티즌 코블마스터</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231e4a3d'/%3E%3Crect x='14' y='40' width='36' height='6' rx='3' fill='%23f4cf57'/%3E%3Crect x='14' y='18' width='26' height='6' rx='3' fill='%23fff'/%3E%3Crect x='14' y='29' width='36' height='6' rx='3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<div class="shell">
+  <nav class="board" aria-label="메뉴">
+    <div class="brand"><span class="brand-top">잉티즌</span><span class="brand-name">코블마스터</span><span class="brand-sub" id="brandSub">블로그 글 쓰는 도구</span></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="engine" id="engineBox" aria-live="polite"></div>
+    <button class="update" id="updateBtn" type="button">업데이트</button>
+    <button class="quit" id="quitBtn" type="button">코블마스터 끄기</button>
+  </nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="progress.js"></script>
+<script src="canvas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
