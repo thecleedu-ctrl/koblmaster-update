@@ -152,7 +152,7 @@ const inside = (root, p) => {
 
 function state() {
   const s = store.settings();
-  return { app: 'koblmaster', build: BUILD, platform: process.platform, edition: edition().edition, settings: s, identityReady: identity.ready(), logo: fs.existsSync(file('로고.png')), engine: engineState, home: home(), release: remote.currentSeq(), version: JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8')).version };
+  return { app: 'koblmaster', build: BUILD, platform: process.platform, edition: edition().edition, settings: s, identityReady: identity.ready(), logo: fs.existsSync(file('로고.png')), engine: engineState, home: home(), release: remote.currentSeq(), owner: hasOwner(), version: JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8')).version };
 }
 function titleList(q) {
   let list = titles.withStatus(titles.expand(store.settings()));
@@ -555,6 +555,15 @@ async function api(req, res, url) {
   return send(res, 404, { error: '없는 주소입니다.' });
 }
 
+// 원장 맥 전용 확장(사용 코드 관리): 원본 소스의 owner/ 폴더가 있고 배포용이 아닐 때만 붙는다. 꾸러미·원격 업데이트에는 owner/ 가 들어가지 않는다
+const ownerFile = () => path.join(updateSource() || '', 'owner', 'index.mjs');
+const hasOwner = () => edition().edition !== 'distribution' && fs.existsSync(ownerFile());
+let ownerMod;
+async function owner() {
+  if (!hasOwner()) return null;
+  if (ownerMod === undefined) ownerMod = await import(pathToFileURL(ownerFile()).href).catch((e) => { console.log('관리 화면을 불러오지 못했습니다:', e.message); return null; });
+  return ownerMod;
+}
 export function createServer() {
   return http.createServer(async (req, res) => {
     lastSeen = Date.now();
@@ -566,10 +575,12 @@ export function createServer() {
       const port = req.socket.localPort;
       if (origin && origin !== `http://127.0.0.1:${port}` && origin !== `http://localhost:${port}`) return send(res, 403, { error: '다른 사이트에서는 쓸 수 없습니다.' });
       if (!gate.ok()) { // 배포용: 사용 코드를 등록하기 전에는 등록 화면과 서버 관리 요청만 연다
+        if (url.pathname === '/api/license' && req.method === 'GET') { const k = gate.lockReason(); return send(res, 200, { ok: false, reason: gate.REASON[k] || '' }); }
         if (url.pathname === '/api/license' && req.method === 'POST') { let code = ''; try { code = String(JSON.parse(String(await readBody(req, 4096))).code || ''); } catch {} return send(res, 200, await gate.register(code)); }
         if (url.pathname.startsWith('/api/') && !['/api/state', '/api/ping', '/api/quit'].includes(url.pathname)) return send(res, 403, { error: '사용 코드를 먼저 등록해 주세요.', license: true });
         if (url.pathname === '/' || url.pathname === '/index.html') return serveFile(res, path.join(appDir, 'public', 'activate.html'));
       }
+      if (url.pathname.startsWith('/owner')) { const o = await owner(); return o ? o.handle(req, res, url, { send, readBody }) : send(res, 404, { error: '없는 화면입니다.' }); }
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       if (url.pathname === '/logo.png') return fs.existsSync(file('로고.png')) ? serveFile(res, file('로고.png')) : send(res, 404, { error: '로고가 없습니다.' });
       if (url.pathname.startsWith('/files/')) {
@@ -608,6 +619,7 @@ const real = (p) => {
 const isMain = Boolean(process.argv[1]) && real(path.resolve(process.argv[1])) === real(path.join(appDir, 'server.mjs'));
 if (isMain) {
   identity.ensure();
+  if (process.argv.includes('--run-scheduled')) await gate.refresh();
   if (process.argv.includes('--run-scheduled') && !gate.ok()) {
     console.log(JSON.stringify({ ok: false, error: '사용 코드를 먼저 등록해 주세요.' }));
   } else if (process.argv.includes('--run-scheduled')) {
@@ -652,6 +664,8 @@ if (isMain) {
     // 원격 업데이트: 켠 뒤 20초, 그 뒤 6시간마다. 글쓰기 중이면 미룬다. 파일이 바뀌면 위의 판 감시가 새 서버로 다시 켠다
     const pull = () => { if (process.env.KOBL_NO_UPDATE || busy()) return; remote.apply({ install: updateFromSource }).then((r) => { if (!r.latest) console.log('원격 업데이트:', JSON.stringify(r)); }).catch((e) => console.log('원격 업데이트 확인 실패:', e.message)); };
     setTimeout(pull, 20000).unref();
+    gate.refresh(); // 사용 상태(중지·기간)를 켤 때와 한 시간마다 확인
+    setInterval(() => gate.refresh(), 3600000).unref();
     setInterval(pull, 6 * 3600000).unref();
     openBrowser(link);
   }
