@@ -714,7 +714,7 @@ VIEWS.post = async (id) => {
         for (const [k, q] of all.entries()) {
           $('#cnSt').innerHTML = progress(`카드 ${k + 1} / ${all.length} 그리는 중`);
           const bg = bgs[k] || (shots.length ? shots[k % shots.length] : null);
-          await upload(p.id, `cards/card-${String(k + 1).padStart(2, '0')}.png`, await KoblCanvas.drawCard(q, k, all.length, { ratio: saved.ratio, brand: S.settings.academy, handle: handleOf(), bgImage: bg, style: 'ai' }));
+          await upload(p.id, `cards/card-${String(k + 1).padStart(2, '0')}.png`, await KoblCanvas.drawCard(q, k, all.length, { ratio: saved.ratio, brand: S.settings.academy, handle: handleOf(), bgImage: bg }));
         }
         toast('카드를 그렸습니다');
         await showCards();

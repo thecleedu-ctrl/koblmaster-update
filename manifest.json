@@ -1,8 +1,8 @@
 {
  "app": "koblmaster",
- "seq": 10,
- "version": "1.6.0",
- "commit": "d96f835",
+ "seq": 11,
+ "version": "1.6.1",
+ "commit": "86dcbc1",
  "files": {
   "data/GEO규칙.md": "90d4ea939951a9d2a34740bc0dfeb35a39ffa4b534fb866cd7a61a98117bbf1f",
   "data/faq-bank.json": "f2ed32d64f1494b14848e6cc81601b264671ff105c166a252cc323df0bfe4b3c",
@@ -42,17 +42,15 @@
   "lib/titles.mjs": "6c05241340261e17965ea61862cf01e4ecfab26080bec6404fe203d5a8a12f86",
   "lib/top1.mjs": "940fd7ab94e4d1485f6b243a13f78054e468190f9566941513a860d0dda9323d",
   "lib/voc.mjs": "6c06832e10ecab3bc1f0631d432dd2df31b8d5f019b5e22663557fff923e9100",
-  "package.json": "3cc0b8c581849597747c436f867a3e51b748459f1dfb07d19d62a70ece501a6a",
+  "package.json": "0e7c65cd540932b8ce0821741f0babb406ea0417c3ea626933407e1f30a99767",
   "public/activate.html": "13167269c051f6f3dc54ac6fb5e5251300d942f90763c2805b27e0b2cc0ad558",
   "public/app.css": "b5c363983a192c44b79062d3989480b93ece73c4c4f9f3200d2e9ee3e15de48a",
-  "public/app.js": "40875294c3ff7f49c8e07c73d1d5efdd5d8e7237723c985bc5e7328fb20f15b6",
-  "public/canvas.js": "718552e79a37493097af8c9e986bcb825f56bd0f974ab3402380d2456e72a0bb",
+  "public/app.js": "5914db82466824fe257b3300b0c7827490aa1d0a74d0a6a8a3e98dfb1564fb3b",
+  "public/canvas.js": "5a02f41b6e5b85e55a1d0a0738191a3fdb51a6f8e331ba09fb4eee4e9faf8bfa",
   "public/fonts/NanumGothicBold.ttf": "f96298f9fb18e364d2370f4c3ce948ac67a2b61af992d7234bc15c42b033c674",
   "public/index.html": "c82bd61c8daf57bf01bc8ed3132ab8fc2dde1239915c60f15037ecdabdf14dc6",
   "public/manual.json": "9fe059f56f094d40fe6613b46b4bd13c788739b3742be21b33fc87c8ac1a52d4",
   "public/progress.js": "9ab536ea1e05a271847116431295128889fea7d50bd7c2a5a1cb5996438efe57",
-  "public/velvet/burgundy.jpg": "1bb6763e8175a00c000718d695564adcf925921c9e6310b0ff29bebde7dbca92",
-  "public/velvet/navy.jpg": "c8ce2fcf415bae4b06527c34ceeb6e09ef5d4a595a3c8c0495bbc25f12037594",
   "server.mjs": "75756d89cf657452050cce40230bd2b420513834cb1ec50d4bbee1f580e47adf"
  }
 }
