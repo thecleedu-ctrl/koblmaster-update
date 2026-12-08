@@ -39,7 +39,7 @@ export function lockReason() {
   if (!needed()) return null;
   if (!L().ok()) return 'none';
   const p = payload();
-  if (!p) return null; // 마스터키로 연 PC 는 서버 확인을 하지 않는다
+  if (!p) return 'none';
   return decide(p, readJson(path.join(dir(), 'status.json')) || {}, Date.now());
 }
 // 등록증 내용·마지막 확인 기록으로 잠글지 정한다(시험용으로 따로 둔다)
@@ -47,7 +47,8 @@ export function decide(p, st, now) {
   if (st.revoked) return st.revoked;
   const exp = st.expires !== undefined ? st.expires : p.expires;
   if (exp && now > Date.parse(exp)) return 'expired';
-  if (st.checked && now - st.checked > STALE_MS) return 'stale';
+  const last = st.checked || Date.parse(p.issued || '') || now; // 확인 기록이 지워져도 등록한 날부터 센다
+  if (now - last > STALE_MS) return 'stale';
   return null;
 }
 export const ok = () => lockReason() === null;
