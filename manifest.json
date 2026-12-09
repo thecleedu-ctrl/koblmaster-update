@@ -1,8 +1,8 @@
 {
  "app": "koblmaster",
- "seq": 11,
- "version": "1.6.1",
- "commit": "86dcbc1",
+ "seq": 13,
+ "version": "1.7.1",
+ "commit": "4f8b335",
  "files": {
   "data/GEO규칙.md": "90d4ea939951a9d2a34740bc0dfeb35a39ffa4b534fb866cd7a61a98117bbf1f",
   "data/faq-bank.json": "f2ed32d64f1494b14848e6cc81601b264671ff105c166a252cc323df0bfe4b3c",
@@ -12,7 +12,7 @@
   "lib/autoimage.mjs": "1caf8fd0ba393c0049df7236a3b70e183dd1418c30217119ba530a76bdc8dc53",
   "lib/autopaste.mjs": "86851fff3e96556b6b92a80a6e7ca9aba098799cefd5d90532523143f8d83ee6",
   "lib/cards.mjs": "21c7a9a8e0ed33bcc0a238fa2b0c6eb0068b7ac07960766b3c6b5d93fe25c24a",
-  "lib/draft.mjs": "b502e4a7a4d4953739208f40952d02d3cc3baf8545c581845b7bb3012d32a282",
+  "lib/draft.mjs": "3aabd50dd2b8dd4bfce05ad59d28c563269fab680bbc9c3760c60b56aa90a5ec",
   "lib/engine.mjs": "6e928c946374acf70482c3abf2fb1fc98c493b32dae42c45295fbeb68099cad5",
   "lib/faq.mjs": "8e0a6c7f14b863ea3a5a9d0b5a7aa1f42fea555845e2498d49efcd6fda3a7657",
   "lib/final.mjs": "666ef1c624a87f2f8e1a12fbd032e71129d956af707f0842acbcc5b420f67d2e",
@@ -30,7 +30,8 @@
   "lib/paths.mjs": "157af223c8b543e187f57e630ca2dfc1138a3eab5aecc9b66b13a5bac846e9cc",
   "lib/rank.mjs": "f98f1f47042b427dccad1ee3c559f347dcbabb7292c9ad1c2d3ad64ec43b7794",
   "lib/refresh.mjs": "53e35fde012769badfac38d4a60249c8447dc0cc8e823b48e9f6db90d1d645f2",
-  "lib/remoteupdate.mjs": "05564fe344cc05cb4e70d82f7c623b26c8af0f2928fb2bdad2ab53afdcefca11",
+  "lib/remoteupdate.mjs": "2bc634fa4e265024af4bdb942e9eb6e59b1e3173ea060580335cd7c438d11569",
+  "lib/reportfigs.mjs": "f02454af579418c9fe6597089e08fcb974d32d9e9c8ae8822df91d96ba3805d9",
   "lib/schedule.mjs": "21f2df416ce586dd0ae5ad32e31c8778706f71ae3b453f6cf8068236775321b7",
   "lib/schoolpage.mjs": "79b436a5d609c0237c60e39be39fdbcdde9d261ea18b625fe702edbc78ea5014",
   "lib/seo.mjs": "65c8fa3cb363ae6797c0d3c8e335e740a2e3211950b01c08b4eb9d990d88a63c",
@@ -42,15 +43,15 @@
   "lib/titles.mjs": "6c05241340261e17965ea61862cf01e4ecfab26080bec6404fe203d5a8a12f86",
   "lib/top1.mjs": "940fd7ab94e4d1485f6b243a13f78054e468190f9566941513a860d0dda9323d",
   "lib/voc.mjs": "6c06832e10ecab3bc1f0631d432dd2df31b8d5f019b5e22663557fff923e9100",
-  "package.json": "0e7c65cd540932b8ce0821741f0babb406ea0417c3ea626933407e1f30a99767",
+  "package.json": "5a882171aac35e090f83dc83d04a2f02cbba46d4b81ec90b8241de0e310bebe0",
   "public/activate.html": "13167269c051f6f3dc54ac6fb5e5251300d942f90763c2805b27e0b2cc0ad558",
   "public/app.css": "b5c363983a192c44b79062d3989480b93ece73c4c4f9f3200d2e9ee3e15de48a",
-  "public/app.js": "5914db82466824fe257b3300b0c7827490aa1d0a74d0a6a8a3e98dfb1564fb3b",
+  "public/app.js": "639bc92ebd9c11d2a11407032e56f839d0dc3a70d36c7f9264a95a4fdb243ef7",
   "public/canvas.js": "5a02f41b6e5b85e55a1d0a0738191a3fdb51a6f8e331ba09fb4eee4e9faf8bfa",
   "public/fonts/NanumGothicBold.ttf": "f96298f9fb18e364d2370f4c3ce948ac67a2b61af992d7234bc15c42b033c674",
   "public/index.html": "c82bd61c8daf57bf01bc8ed3132ab8fc2dde1239915c60f15037ecdabdf14dc6",
   "public/manual.json": "9fe059f56f094d40fe6613b46b4bd13c788739b3742be21b33fc87c8ac1a52d4",
   "public/progress.js": "9ab536ea1e05a271847116431295128889fea7d50bd7c2a5a1cb5996438efe57",
-  "server.mjs": "75756d89cf657452050cce40230bd2b420513834cb1ec50d4bbee1f580e47adf"
+  "server.mjs": "05a8df2ebc074d9b177fb38880719ca6a2d032875c40948c528a94d0db833413"
  }
 }

@@ -5,6 +5,7 @@ import * as store from './store.mjs';
 import * as engine from './engine.mjs';
 import * as identity from './identity.mjs';
 import * as slots from './slots.mjs';
+import * as reportfigs from './reportfigs.mjs';
 import * as lint from './lint.mjs';
 import * as geo from './geo.mjs';
 import * as seo from './seo.mjs';
@@ -252,6 +253,7 @@ export async function write(req, onStage = () => {}, now = new Date()) {
   const id = stemFor(req.title || title, date);
   fs.writeFileSync(mdPath(id), md);
   writeSide(id, { req, created: now.toISOString(), date, polished, checked, final: false });
+  reportfigs.fill(imagesDir(id), slots.parse(md).slots, req.memo); // 분석리포트 PDF 를 넣었으면 그 도표를 📷 자리에 그대로 넣는다
   // 1위 만들기·글 살리기로 쓴 글은 순위를 움직이는지 추적한다 (학습의 실험 기록).
   try {
     const kw = req.top1?.keyword || (req.refresh?.sid ? refresh.load(req.refresh.sid).keyword : '');

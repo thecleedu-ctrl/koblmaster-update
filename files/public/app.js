@@ -331,15 +331,17 @@ VIEWS.write = async () => {
   $('#matFile').onchange = async (ev) => {
     const files = [...ev.target.files];
     ev.target.value = '';
+    let figs = 0;
     for (const fl of files) {
       $('#matSt').innerHTML = `<p class="hint">「${esc(fl.name)}」 을 재고 있습니다…</p>`;
       try {
         const r = await api(`/api/material?name=${encodeURIComponent(fl.name)}`, fl, true);
+        figs += r.figs || 0;
         const m = $('#memo');
         m.value = (m.value.trim() ? m.value.trim() + '\n\n' : '') + r.block;
       } catch (e) { toast(e.message); }
     }
-    $('#matSt').innerHTML = files.length ? `<p class="hint">${files.length}개 파일을 재어 붙였습니다. 「확인」 이 붙은 값은 글에 쓰기 전에 확인해 주세요.</p>` : '';
+    $('#matSt').innerHTML = files.length ? `<p class="hint">${files.length}개 파일을 재어 붙였습니다. 「확인」 이 붙은 값은 글에 쓰기 전에 확인해 주세요.${figs ? ` 분석리포트 도표 ${figs}장을 PDF 에서 그대로 잘라 두었습니다. 글이 써지면 사진 자리에 들어갑니다.` : ''}</p>` : '';
     read();
   };
   $('#pickTitle').onclick = () => { read(); go('titles'); };

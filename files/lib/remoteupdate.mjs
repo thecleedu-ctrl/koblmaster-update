@@ -37,7 +37,7 @@ export async function apply({ install, fetchFn = fetch }) {
   const m = verify(text, sig);
   if (!m) return { ok: false, error: '업데이트 서명이 맞지 않아 받지 않았습니다.' };
   if (m.seq <= currentSeq()) return { ok: true, latest: true, seq: currentSeq() };
-  const tmp = path.join(home(), '업데이트받음', String(m.seq));
+  const tmp = path.join(home(), 'update-download', String(m.seq));
   fs.rmSync(tmp, { recursive: true, force: true });
   try {
     for (const [rel, h] of Object.entries(m.files)) {

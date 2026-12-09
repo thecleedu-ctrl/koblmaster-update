@@ -25,6 +25,7 @@ import * as top1 from './lib/top1.mjs';
 import * as learn from './lib/learn.mjs';
 import * as learnrun from './lib/learnrun.mjs';
 import * as material from './lib/material.mjs';
+import * as reportfigs from './lib/reportfigs.mjs';
 import * as homepage from './lib/homepage.mjs';
 import * as seo from './lib/seo.mjs';
 import * as gate from './lib/gate.mjs';
@@ -84,6 +85,15 @@ export function checkImports(dir) {
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', `for (const u of ${JSON.stringify(urls)}) await import(u);`], { cwd: dir, timeout: 30000, encoding: 'utf8', env: { ...process.env, KOBL_NO_OPEN: '1' } });
   return r.status === 0 ? null : (String(r.stderr).split('\n').find((l) => /Error/.test(l)) || 'lib 모듈을 불러오지 못했습니다');
 }
+// 윈도우 동봉 node 22 의 fs.cpSync 는 경로에 한글이 있으면 0xC0000005 로 죽는다(2026-12-09 윈도우 실기 보고). 그래서 한 파일씩 직접 복사한다
+export function copyTree(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    const a = path.join(src, e.name), b = path.join(dst, e.name);
+    if (e.isDirectory()) copyTree(a, b);
+    else if (e.isFile()) fs.copyFileSync(a, b);
+  }
+}
 export function updateFromSource(from) {
   const src = from || updateSource();
   if (src && path.resolve(src) === path.resolve(appDir)) return { ok: false, error: '원본과 설치본이 같은 폴더라 업데이트할 것이 없습니다.' };
@@ -91,19 +101,19 @@ export function updateFromSource(from) {
   const bad = checkDir(src);
   if (bad) return { ok: false, error: `원본 코드 문법 검사 실패: ${path.basename(bad)}` };
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const backup = path.join(home(), '업데이트백업', stamp);
+  const backup = path.join(home(), 'update-backup', stamp);
   fs.mkdirSync(backup, { recursive: true });
-  for (const d of UPDATE_DIRS) if (fs.existsSync(path.join(appDir, d))) fs.cpSync(path.join(appDir, d), path.join(backup, d), { recursive: true });
+  for (const d of UPDATE_DIRS) if (fs.existsSync(path.join(appDir, d))) copyTree(path.join(appDir, d), path.join(backup, d));
   for (const f of UPDATE_FILES) if (fs.existsSync(path.join(appDir, f))) fs.copyFileSync(path.join(appDir, f), path.join(backup, f));
   try {
-    for (const d of UPDATE_DIRS) fs.cpSync(path.join(src, d), path.join(appDir, d), { recursive: true });
+    for (const d of UPDATE_DIRS) copyTree(path.join(src, d), path.join(appDir, d));
     for (const f of UPDATE_FILES) fs.copyFileSync(path.join(src, f), path.join(appDir, f));
     const after = checkDir(appDir);
     if (after) throw new Error(`설치본 문법 검사 실패: ${path.basename(after)}`);
     const imp = checkImports(appDir);
     if (imp) throw new Error(`설치본 모듈 불러오기 실패: ${imp}`);
   } catch (e) {
-    for (const d of UPDATE_DIRS) if (fs.existsSync(path.join(backup, d))) fs.cpSync(path.join(backup, d), path.join(appDir, d), { recursive: true });
+    for (const d of UPDATE_DIRS) if (fs.existsSync(path.join(backup, d))) copyTree(path.join(backup, d), path.join(appDir, d));
     for (const f of UPDATE_FILES) if (fs.existsSync(path.join(backup, f))) fs.copyFileSync(path.join(backup, f), path.join(appDir, f));
     return { ok: false, error: `업데이트를 취소하고 이전 판으로 되돌렸습니다. ${e.message}`, backup };
   }
@@ -252,7 +262,10 @@ async function api(req, res, url) {
         w.on('error', reject);
         req.on('error', reject);
       });
-      return send(res, 200, { block: material.measure(tmp, name) });
+      let block = material.measure(tmp, name);
+      const figs = material.kindOf(name) === 'pdf' ? reportfigs.extract(tmp) : { figs: [] };
+      if (figs.figs.length) block += '\n\n' + reportfigs.memoBlock(figs);
+      return send(res, 200, { block, figs: figs.figs.length });
     } finally {
       fs.rmSync(tmp, { force: true });
     }
