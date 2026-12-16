@@ -20,7 +20,10 @@ export function saveImage(id, name, buf) {
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const inline = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-const tableHtml = (rows) => `<div class="tw"><table border="1" cellpadding="6" style="border-collapse:collapse">${rows.map((r, i) => `<tr>${r.map((c) => (i ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`)).join('')}</tr>`).join('')}</table></div>`;
+// 네이버에 붙여 넣으면 스타일시트는 사라지므로 칸마다 색을 직접 적는다(줄임꼴 background 는 걸러지기 쉬워 background-color): 진초록 머리줄 · 민트/흰 줄무늬.
+const TH = 'background-color:#1f4d43;color:#ffffff;font-weight:700;border:1px solid #7fa79c;padding:8px 12px;text-align:left';
+const TD = (i) => `background-color:${i % 2 ? '#eaf4f0' : '#ffffff'};color:#222222;border:1px solid #7fa79c;padding:8px 12px;text-align:left`;
+const tableHtml = (rows) => `<div class="tw"><table border="1" cellpadding="6" style="border-collapse:collapse">${rows.map((r, i) => `<tr>${r.map((c) => (i ? `<td style="${TD(i)}">${inline(c)}</td>` : `<th style="${TH}">${inline(c)}</th>`)).join('')}</tr>`).join('')}</table></div>`;
 
 // 원고를 순서 있는 덩어리로: 제목, 소제목, 문단, 인용, 사진, 확인필요, 안내문.
 function blocksOf(post) {

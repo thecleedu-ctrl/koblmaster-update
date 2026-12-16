@@ -92,13 +92,15 @@ function run(bin, args, input, timeoutMs, extraEnv = {}) {
   });
 }
 
-export async function ask(prompt, { timeoutMs = 600000 } = {}) {
+export async function ask(prompt, { timeoutMs = 600000, noPersist = false } = {}) {
   const bin = findClaude();
   if (!bin) return fail('missing');
   // 글만 받으면 되므로 도구는 모두 끈다 (.cmd 는 빈 인자를 넘기지 못해 뺀다).
   const args = ['-p', '--output-format', 'text'];
   if (!/\.(cmd|bat)$/i.test(bin)) args.push('--tools', '');
-  const r = await run(bin, args, prompt, timeoutMs);
+  // 남의 글(리뷰)을 다룰 때는 대화 기록을 디스크에 남기지 않는다. 옛 클로드코드가 이 옵션을 모르면 옵션 없이 다시 돈다.
+  let r = await run(bin, noPersist ? [...args, '--no-session-persistence'] : args, prompt, timeoutMs);
+  if (noPersist && r.code !== 0 && /unknown option|no-session-persistence/i.test(r.err + r.out)) r = await run(bin, args, prompt, timeoutMs);
   if (r.spawnError) return fail('missing', r.err);
   if (r.timedOut) return fail('timeout');
   const text = r.out.trim();

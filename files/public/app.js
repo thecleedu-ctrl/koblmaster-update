@@ -38,6 +38,7 @@ const TABS = [
   ['titles', '제목 200선'],
   ['strategy', '전략'],
   ['schools', '학교별 페이지'],
+  ['place', '플레이스'],
   ['refresh', '글 살리기'],
   ['schedule', '예약'],
   ['archive', '보관함'],
@@ -502,7 +503,7 @@ VIEWS.post = async (id) => {
   </div>
   <div class="card" id="s2"><h2>실사 사진 ${p.slots.length}곳</h2>
     <p class="hint">[프롬프트 만들기] 를 누르면 자리마다 그림 주문 문장이 생깁니다. [챗지피티로 만들기] 를 누르면 챗지피티가 새 창으로 열리고 그림 주문이 들어갑니다(챗지피티에 로그인되어 있어야 합니다). 받은 그림은 해당 칸에 끌어다 놓거나 칸을 눌러 고릅니다. 직접 찍은 사진을 넣어도 됩니다.</p>
-    <div class="auto"><label for="imgEngine">그림 만들기</label> <select id="imgEngine"><option value="chatgpt">챗지피티</option><option value="gemini"${S.settings.imageEngine === 'gemini' ? ' selected' : ''}>제미나이</option></select> <button class="b big" id="auto" ${missing ? '' : 'disabled'}>모두 자동으로 만들기</button>${missing ? KoblProgress.tag('photos', missing) : ''}
+    <div class="auto"><label for="imgEngine">그림 만들기</label> <select id="imgEngine"><option value="chatgpt">챗지피티</option><option value="gemini"${S.settings.imageEngine === 'gemini' ? ' selected' : ''}>제미나이</option>${S.openaiImage ? `<option value="openai"${S.settings.imageEngine === 'openai' ? ' selected' : ''}>OpenAI API(빠름·유료)</option>` : ''}</select> <button class="b big" id="auto" ${missing ? '' : 'disabled'}>모두 자동으로 만들기</button>${missing ? KoblProgress.tag('photos', missing) : ''}
       <p class="hint">남은 ${missing}장을 차례로 만들어 제자리에 넣습니다(장당 1~2분). 크롬이 켜져 있고, 크롬에 Claude 확장 프로그램이 설치되어 있으며, 고른 사이트(챗지피티 또는 제미나이)에 로그인되어 있어야 합니다. 만드는 동안 크롬에 그 사이트 탭이 열렸다 닫힙니다. 카드 사진도 여기서 고른 사이트로 만듭니다.</p><div id="aut"></div></div>
     <div class="btns" style="margin:0 0 12px"><button class="b sub" id="mk">${p.slots.some((s) => s.prompt) ? '프롬프트 다시 만들기' : '프롬프트 만들기'}</button><span id="pst"></span></div><div id="gst"></div>
     ${p.slots.length ? `<div class="imgs">${p.slots.map((s) => `<div class="img" data-n="${s.n}">
@@ -550,7 +551,7 @@ VIEWS.post = async (id) => {
   let drawTimer;
   $('#md').oninput = () => { clearTimeout(drawTimer); drawTimer = setTimeout(draw, 250); };
   main.classList.add('wide');
-  $('#imgEngine').onchange = async (e) => { await api('/api/settings', { imageEngine: e.target.value }); S.settings.imageEngine = e.target.value; toast(`그림은 ${e.target.value === 'gemini' ? '제미나이' : '챗지피티'}로 만듭니다`); };
+  $('#imgEngine').onchange = async (e) => { await api('/api/settings', { imageEngine: e.target.value }); S.settings.imageEngine = e.target.value; toast(`그림은 ${{ gemini: '제미나이', openai: 'OpenAI API' }[e.target.value] || '챗지피티'}로 만듭니다`); };
   $('#lookPick').onchange = async (e) => {
     const k = 'kobl.pick.' + p.id;
     if (e.target.value) localStorage.setItem(k, e.target.value); else localStorage.removeItem(k);
@@ -885,6 +886,64 @@ VIEWS.schools = async () => {
     } catch (e) { toast(e.message); }
   };
 };
+VIEWS.place = async () => {
+  const d = await api('/api/place');
+  const I = d.info, L = d.last, n = d.checklist.filter((c) => c.ok).length;
+  const box = (id, label, text, limit) => `<div class="pl"><div class="pl-h"><b>${esc(label)}</b> <span class="hint">${text.length}자${limit ? ` / ${limit}` : ''}</span> <button class="b small quiet" data-cp="${id}">복사</button></div><textarea id="${id}" rows="${Math.min(12, Math.max(3, Math.ceil(text.length / 60)))}" readonly>${esc(text)}</textarea></div>`;
+  main.innerHTML = `<h1>플레이스</h1>
+  <p class="lead">네이버 플레이스와 구글 비즈니스 프로필에 올릴 글을 짓습니다. 네이버는 플레이스 순위 요소로 <b>검색어와의 적합도·인기도·거리·정보의 충실성</b>을 밝히고 있습니다(가중치는 공개하지 않음). 이 화면은 적합도와 정보 충실성을 돕고, 올리기와 리뷰 관리는 원장님이 직접 합니다.</p>
+  <div class="card"><h2>점검 <span class="tag ${n === d.checklist.length ? 'done' : 'need'}">${n} / ${d.checklist.length}</span></h2>
+    <ul class="steps" style="list-style:none;padding-left:0">${d.checklist.map((c) => `<li>${c.ok ? '✅' : '⬜'} <b>${esc(c.label)}</b> <span class="hint">${esc(c.why)}</span></li>`).join('')}</ul></div>
+  <div class="card"><h2>플레이스 정보</h2>
+    <label for="pNm">플레이스에 등록된 이름 <small>네이버·구글에 등록한 이름 그대로. 비우면 정체성의 학원 이름(${esc(S.settings.academy || '')})을 씁니다</small></label><input type="text" id="pNm" value="${esc(I.name)}" placeholder="${esc(S.settings.academy || '')}">
+    <label for="pF">학원에 대해 확인된 사실 <small>수업 대상·과목·반 구성·수업 방식·상담 방법. 여기 적힌 것만 글에 들어갑니다</small></label>
+    <textarea id="pF" rows="6" placeholder="예) 중1~고2 영어 내신·수능 대비&#10;학교별 기출 분석으로 시험 대비, 소수 정원 반&#10;상담은 전화 예약 뒤 방문">${esc(I.facts)}</textarea>
+    <label for="pH">수업·상담 시간</label><input type="text" id="pH" value="${esc(I.hours)}" placeholder="예) 평일 14:00~22:00, 토 10:00~18:00">
+    <label for="pN">네이버 플레이스 주소 <small>스마트플레이스 «공유» 로 받은 주소</small></label><input type="text" id="pN" value="${esc(I.naverUrl)}" placeholder="https://naver.me/...">
+    <label for="pG">구글 비즈니스 프로필 주소 <small>구글 지도 «공유» 로 받은 주소</small></label><input type="text" id="pG" value="${esc(I.googleUrl)}" placeholder="https://maps.app.goo.gl/...">
+    <div class="btns"><button class="b quiet" id="pSave">저장</button><button class="b sub" id="pMake">${L ? '다시 짓기' : '플레이스 글 짓기'}</button>${KoblProgress.tag('place')}</div><div id="pSt"></div></div>
+  ${L ? `<div class="card"><h2>네이버 플레이스 <span class="hint">${esc(L.date)}</span></h2>
+    ${L.warn.length ? `<div class="note bad">${L.warn.map(esc).join('<br>')}</div>` : ''}
+    ${box('nK', '대표 키워드 (5개까지)', L.naver.keywords.join(', '), 0)}
+    ${box('nI', '상세설명', L.naver.intro, 0)}
+    ${box('nD', '찾아오는 길', L.naver.directions, 0)}
+    ${L.naver.news.map((x, i) => box('nN' + i, `소식 ${i + 1}: ${x.title}`, x.title + '\n\n' + x.body, 0)).join('')}</div>
+  <div class="card"><h2>구글 비즈니스 프로필</h2>
+    ${box('gD', '설명', L.google.description, 750)}
+    ${L.google.posts.map((x, i) => box('gP' + i, `게시물 ${i + 1}`, x, 1500)).join('')}</div>` : ''}
+  <div class="card"><h2>리뷰 답글 초안</h2><p class="hint">받은 리뷰를 붙여 넣으면 답글 두 가지를 씁니다. 리뷰는 저장하지 않습니다. 리뷰를 부탁하거나 보상을 거는 일은 두 곳 모두 규정 위반이라 돕지 않습니다.</p>
+    <div class="btns"><label><input type="radio" name="pPf" value="naver" checked> 네이버</label><label><input type="radio" name="pPf" value="google"> 구글</label></div>
+    <textarea id="pR" rows="4" placeholder="리뷰 내용을 붙여 넣어 주세요"></textarea>
+    <div class="btns"><button class="b sub" id="pReply">답글 쓰기</button></div><div id="pRo"></div></div>
+  <div class="card"><h2>홈페이지에 붙일 구조화 데이터</h2><p class="hint">홈페이지 &lt;head&gt; 에 붙이면 구글·AI 검색이 홈페이지와 플레이스를 같은 학원으로 묶습니다. 위 점검에서 비어 있는 값은 넣지 않았습니다. <b>홈페이지에 이미 학원 정보(application/ld+json)가 있으면 새로 붙이지 말고 sameAs 줄만 그쪽에 옮깁니다</b>(학원이 둘로 보이지 않게).</p>
+    ${box('pJ', 'JSON-LD', d.jsonLd, 0)}</div>`;
+  const form = () => ({ name: $('#pNm').value.trim(), facts: $('#pF').value, hours: $('#pH').value, naverUrl: $('#pN').value.trim(), googleUrl: $('#pG').value.trim() });
+  main.onclick = async (ev) => {
+    const t = ev.target;
+    try {
+      if (t.dataset.cp) { try { await navigator.clipboard.writeText($('#' + t.dataset.cp).value); toast('복사했습니다'); } catch { toast('복사하지 못했습니다. 글자를 직접 선택해 복사해 주세요'); } return; }
+      if (t.id === 'pSave') { await api('/api/place/info', form()); toast('저장했습니다'); return go('place'); }
+      if (t.id === 'pMake') {
+        await api('/api/place/info', form());
+        if (!form().facts.trim()) return toast('플레이스 정보 칸에 사실을 먼저 적어 주세요');
+        t.disabled = true;
+        const { job } = await api('/api/place', {});
+        const lp = live('#pSt', 'place'); const r = await waitJob(job, lp.update); lp.stop();
+        if (!r.ok) { t.disabled = false; $('#pSt').innerHTML = engineError(r.engineError); return; }
+        toast('플레이스 글을 지었습니다'); return go('place');
+      }
+      if (t.id === 'pReply') {
+        const review = $('#pR').value.trim();
+        if (!review) return toast('리뷰 내용을 붙여 넣어 주세요');
+        t.disabled = true;
+        const { job } = await api('/api/place/reply', { platform: main.querySelector('input[name=pPf]:checked').value, review });
+        const lp = live('#pRo', 'reply'); const r = await waitJob(job, lp.update); lp.stop(); t.disabled = false;
+        if (!r.ok) { $('#pRo').innerHTML = engineError(r.engineError); return; }
+        $('#pRo').innerHTML = (r.warn.length ? `<div class="note bad">${r.warn.map(esc).join('<br>')}</div>` : '') + r.replies.map((x, i) => box('pRr' + i, `답글 ${i + 1}`, x, 0)).join('');
+      }
+    } catch (e) { t.disabled = false; toast(e.message); }
+  };
+};
 VIEWS.strategy = async () => {
   const d = await api('/api/strategy');
   const L = await api('/api/learn');
@@ -1121,6 +1180,14 @@ VIEWS.refreshPlan = async (sid) => {
     if (!r.ok) { if (view === 'refreshPlan') { $('#pSt').innerHTML = engineError(r.engineError); $('#pGo').disabled = false; } return; }
     if (view === 'refreshPlan') go('post', r.id); else toast('글이 완성됐습니다. 「보관함」 에서 열 수 있습니다');
   };
+};
+
+/* ───── 버전 기록 ───── */
+$('#histBtn').addEventListener('click', () => go('history'));
+VIEWS.history = async () => {
+  const H = await fetch('history.json').then((r) => r.json());
+  main.innerHTML = `<h1>버전 기록</h1><p class="hint">지금 쓰는 판은 <b>v${esc(S.version)}</b> 입니다. 판마다 바뀐 점을 새것부터 적었습니다.</p>
+    ${H.map((h) => `<div class="card"><h2>v${esc(h.ver)} <span class="hint">${esc(h.date)}</span>${h.ver === S.version ? ' <span class="tag done">지금 판</span>' : ''}</h2><ul>${h.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}`;
 };
 
 /* ───── 사용법 (튜토리얼) ───── */

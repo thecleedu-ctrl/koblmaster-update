@@ -15,6 +15,7 @@ import * as schedule from './lib/schedule.mjs';
 import * as rank from './lib/rank.mjs';
 import * as setup from './lib/setup.mjs';
 import * as autoimage from './lib/autoimage.mjs';
+import * as oaimg from './lib/openaiimage.mjs';
 import * as autopaste from './lib/autopaste.mjs';
 import * as cards from './lib/cards.mjs';
 import * as share from './lib/share.mjs';
@@ -30,6 +31,7 @@ import * as homepage from './lib/homepage.mjs';
 import * as seo from './lib/seo.mjs';
 import * as gate from './lib/gate.mjs';
 import * as schoolpage from './lib/schoolpage.mjs';
+import * as place from './lib/place.mjs';
 import * as remote from './lib/remoteupdate.mjs';
 import os from 'node:os';
 
@@ -163,7 +165,7 @@ const inside = (root, p) => {
 
 function state() {
   const s = store.settings();
-  return { app: 'koblmaster', build: BUILD, platform: process.platform, edition: edition().edition, settings: s, identityReady: identity.ready(), logo: fs.existsSync(file('로고.png')), engine: engineState, home: home(), release: remote.currentSeq(), owner: hasOwner(), version: JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8')).version };
+  return { app: 'koblmaster', build: BUILD, platform: process.platform, edition: edition().edition, settings: s, identityReady: identity.ready(), logo: fs.existsSync(file('로고.png')), engine: engineState, home: home(), release: remote.currentSeq(), owner: hasOwner(), openaiImage: oaimg.available(), version: JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8')).version };
 }
 function titleList(q) {
   let list = titles.withStatus(titles.expand(store.settings()));
@@ -230,6 +232,11 @@ async function api(req, res, url) {
     store.saveSettings(b);
     return send(res, 200, state());
   }
+  const placeState = () => ({ info: place.info(), checklist: place.checklist(), last: place.last(), jsonLd: place.jsonLd() });
+  if (p === '/api/place' && m === 'GET') return send(res, 200, placeState());
+  if (p === '/api/place/info' && m === 'POST') { place.saveInfo(await json(req)); return send(res, 200, placeState()); }
+  if (p === '/api/place' && m === 'POST') return send(res, 200, { job: startJob(() => place.make()) });
+  if (p === '/api/place/reply' && m === 'POST') { const b = await json(req); return send(res, 200, { job: startJob(() => place.reply(b.platform, b.review)) }); }
   if (p === '/api/school-pages' && m === 'GET') return send(res, 200, { schools: schoolpage.list() });
   if (p === '/api/school-pages/note' && m === 'POST') { const b = await json(req); schoolpage.saveNote(String(b.school || ''), b.text); return send(res, 200, { schools: schoolpage.list() }); }
   if (p === '/api/school-pages' && m === 'POST') {

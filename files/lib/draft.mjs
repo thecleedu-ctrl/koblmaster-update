@@ -8,6 +8,7 @@ import * as slots from './slots.mjs';
 import * as reportfigs from './reportfigs.mjs';
 import * as lint from './lint.mjs';
 import * as geo from './geo.mjs';
+import { NAVER_RE } from './place.mjs';
 import * as seo from './seo.mjs';
 import * as faq from './faq.mjs';
 import { josa } from './titles.mjs';
@@ -22,7 +23,11 @@ const stealthRules = () => fs.readFileSync(path.join(appDir, 'data', '스텔스�
 const geoRules = (today) => {
   const s = store.settings();
   const place = [s.region?.si, s.region?.gu, s.region?.dong].filter(Boolean).join(' ');
-  return josa(fs.readFileSync(path.join(appDir, 'data', 'GEO규칙.md'), 'utf8').replace(/\{학원명\}/g, s.academy || '학원').replace(/\{지역\}/g, place || '지역').replace(/\{과목·대상\}/g, s.subject || '과목·대상').replace(/\{오늘 날짜\}/g, ymd(today)));
+  // 플레이스 주소가 없거나 꼴이 맞지 않으면 13번 줄을 아예 뺀다(«없음» 을 두고 모델이 건너뛰기를 바라지 않는다).
+  const naver = s.place && NAVER_RE.test(s.place.naverUrl || '') ? s.place.naverUrl : '';
+  let rules = fs.readFileSync(path.join(appDir, 'data', 'GEO규칙.md'), 'utf8');
+  if (!naver) rules = rules.split('\n').filter((l) => !l.includes('{플레이스주소}')).join('\n');
+  return josa(rules.replace(/\{학원명\}/g, s.academy || '학원').replace(/\{지역\}/g, place || '지역').replace(/\{과목·대상\}/g, s.subject || '과목·대상').replace(/\{오늘 날짜\}/g, ymd(today)).replace(/\{플레이스주소\}/g, naver));
 };
 
 export function lintOptions() {

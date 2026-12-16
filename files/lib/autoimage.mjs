@@ -7,12 +7,17 @@ import * as engine from './engine.mjs';
 import * as draft from './draft.mjs';
 import * as final from './final.mjs';
 import * as store from './store.mjs';
+import * as oa from './openaiimage.mjs';
 
 const downloads = () => process.env.KOBL_DOWNLOADS || path.join(os.homedir(), 'Downloads');
 
 // 그림을 만들 곳: 설정의 imageEngine (원장 지시 2026-12-08, 기본 챗지피티)
-export const SITES = { chatgpt: { name: '챗지피티', url: 'https://chatgpt.com/' }, gemini: { name: '제미나이', url: 'https://gemini.google.com/app' } };
-export const site = () => (store.settings().imageEngine === 'gemini' ? 'gemini' : 'chatgpt');
+// openai 는 리딩툰과 같은 API 길(2026-12-16) — 키 설정 파일이 있는 PC 에서만 고를 수 있다.
+export const SITES = { chatgpt: { name: '챗지피티', url: 'https://chatgpt.com/' }, gemini: { name: '제미나이', url: 'https://gemini.google.com/app' }, openai: { name: 'OpenAI', url: '' } };
+export const site = () => {
+  const e = store.settings().imageEngine;
+  return e === 'gemini' ? 'gemini' : e === 'openai' && oa.available() ? 'openai' : 'chatgpt';
+};
 // 오른쪽 아래 ✦ 표식은 오른쪽 13% 를 잘라 없애고, 세로도 같은 비율로 가운데를 남겨 그림 비율을 지킨다(원장 지시 2026-12-08).
 // 제미나이는 그림을 blob 주소로 띄우고 곧 거둬 fetch 가 실패한다. 같은 출처 그림이라 캔버스로 옮겨 PNG 로 내려받는다(2026-12-08 실측)
 const GEMINI_STEP = (fileName) => `4. javascript_tool 로 아래 코드를 실행합니다. done 이 false 이면 같은 코드를 다시 실행합니다(최대 10번).
@@ -69,6 +74,7 @@ const MSG = {
 // 동기 함수로 읽으면 프로그램 전체가 멈추므로, 비동기로 읽고 3초가 지나도 답이 없으면 화면에 안내를 낸다.
 export const ACCESS_NOTE = '맥 화면에 「다운로드 폴더 접근」 허락창이 떠 있습니다. [허용]을 눌러 주세요. 처음 한 번만 묻습니다';
 export async function downloadsAccess(onStage = () => {}) {
+  if (site() === 'openai') return true; // API 길은 내려받기 폴더를 쓰지 않는다
   const timer = setTimeout(() => onStage(ACCESS_NOTE), 3000);
   try {
     await fs.promises.readdir(downloads());
@@ -103,6 +109,7 @@ export async function generateOne(id, slot) {
   const token = Math.random().toString(36).slice(2, 8);
   const name = `kobl_${token}_${String(slot.n).padStart(2, '0')}.png`;
   const where = site();
+  if (where === 'openai') return generateApi(id, slot);
   const r = await engine.askWithChrome(chromePrompt(slot.prompt, name, where));
   if (!r.ok) return { ok: false, code: r.kind === 'limit' ? 'CLAUDE_LIMIT' : 'ENGINE', message: r.message };
   const code = (r.text.match(/RESULT:\s*([A-Z_]+)/g) || []).pop()?.replace(/RESULT:\s*/, '') || 'UNKNOWN';
@@ -114,6 +121,25 @@ export async function generateOne(id, slot) {
   final.saveImage(id, slot.file, buf);
   fs.unlinkSync(file);
   return { ok: true };
+}
+
+// 주문 문장 안의 비율 낱말(카드 4:5·1:1·9:16, 글 사진 3:2)로 크기를 고른다.
+// 카드 문장에 «1:1 수업» 같은 말이 앞에 올 수 있어 마지막 비율 낱말을 쓴다.
+const aspectOf = (p) => (p.match(/\b(4:5|1:1|9:16|3:2|16:9)\b/g) || ['3:2']).pop();
+// 챗지피티는 주문을 스스로 꾸며 소품·밝은 색감을 더한다. API 는 글자 그대로 그리므로 그 몫을 덧붙인다.
+// 카드 배경(세로·정사각)은 아래쪽을 비워 둬야 해서 글 사진(가로)에만 붙인다.
+const STYLE = ' Style it like a bright, airy lifestyle blog photo: clean light colour palette, gentle daylight, a few tasteful supporting props that suit the scene, neatly arranged, polished editorial look.';
+async function generateApi(id, slot) {
+  try {
+    const aspect = aspectOf(slot.prompt);
+    const prompt = slot.prompt.replace(/^Create an image:\s*/i, '') + (aspect === '3:2' || aspect === '16:9' ? STYLE : '');
+    const buf = await oa.image(prompt, { aspect });
+    if (buf.length < 20000 || buf.readUInt32BE(0) !== 0x89504e47) return { ok: false, code: 'BAD_FILE', message: '받은 파일이 그림이 아닙니다.' };
+    final.saveImage(id, slot.file, buf);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, code: e.code || 'API', message: e.message };
+  }
 }
 
 export async function generateAll(id, onStage = () => {}, { one = generateOne } = {}) {
