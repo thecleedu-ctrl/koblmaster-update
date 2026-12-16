@@ -1,8 +1,8 @@
 {
  "app": "koblmaster",
- "seq": 25,
- "version": "1.9.1",
- "commit": "71982a5",
+ "seq": 26,
+ "version": "1.10.0",
+ "commit": "0ba6cf3",
  "files": {
   "data/GEO규칙.md": "2b10cb88cf9d06fd76b3413e51b1071da76b7c5dbedecbc2ecd6d8d028602294",
   "data/faq-bank.json": "f2ed32d64f1494b14848e6cc81601b264671ff105c166a252cc323df0bfe4b3c",
@@ -12,7 +12,7 @@
   "lib/autoimage.mjs": "09b5311f5e72fcf270ae0c042f2962fa73132bb794bd30a7b71c22fe95121514",
   "lib/autopaste.mjs": "86851fff3e96556b6b92a80a6e7ca9aba098799cefd5d90532523143f8d83ee6",
   "lib/cards.mjs": "21c7a9a8e0ed33bcc0a238fa2b0c6eb0068b7ac07960766b3c6b5d93fe25c24a",
-  "lib/draft.mjs": "dfd2212761f6c5fc9b60a57ce71134c105ef29cca2529932ee9f13ce1a2112f7",
+  "lib/draft.mjs": "cb00dc528f4ba8645d4469133a2e8765b6bc49e4c3d36f6cc489686540ed28d1",
   "lib/engine.mjs": "b2df0c91dec995764898678638889d4e1d57552995a54c4191331e7bac6383e1",
   "lib/faq.mjs": "8e0a6c7f14b863ea3a5a9d0b5a7aa1f42fea555845e2498d49efcd6fda3a7657",
   "lib/final.mjs": "b964c7ce80dde3f1810df49adaadcdcb10bf7ec9ad025440f59566eedd488e86",
@@ -45,16 +45,16 @@
   "lib/titles.mjs": "6c05241340261e17965ea61862cf01e4ecfab26080bec6404fe203d5a8a12f86",
   "lib/top1.mjs": "940fd7ab94e4d1485f6b243a13f78054e468190f9566941513a860d0dda9323d",
   "lib/voc.mjs": "6c06832e10ecab3bc1f0631d432dd2df31b8d5f019b5e22663557fff923e9100",
-  "package.json": "ae6c0e39b3b17561795f39b54bcce56f7aba0b3f76dc59cfebcf44a4fa670b66",
+  "package.json": "c7d843c2a74c29d862eca8ea3f0a9093fa580f27b0e1c4a544a3fc87736e3ed0",
   "public/activate.html": "13167269c051f6f3dc54ac6fb5e5251300d942f90763c2805b27e0b2cc0ad558",
-  "public/app.css": "7bbc11d1727fedfdd14829535d57ca501d0453a3f14a280d536749bc8d1575cd",
-  "public/app.js": "0bcf9746ac316553ade7447ba14842c3977a986af45e9942deff8e315c6f0895",
+  "public/app.css": "c4984771d058fb3d36ce69b473b149cda5c0161744625c35731447e64486cb66",
+  "public/app.js": "663e5c6e67338ec5468941edfc20088ca146bd67cd886136b37e4311306de092",
   "public/canvas.js": "5a02f41b6e5b85e55a1d0a0738191a3fdb51a6f8e331ba09fb4eee4e9faf8bfa",
   "public/fonts/NanumGothicBold.ttf": "f96298f9fb18e364d2370f4c3ce948ac67a2b61af992d7234bc15c42b033c674",
-  "public/history.json": "fe9de840dc2635b186d4eaf3fee170d032d7d4d521d8b30425cf3913cf5a1e0c",
+  "public/history.json": "bc88d4dc5dc450bf4b0008f79fcc6c412f6a4474607714726e10e1c7a6f0069b",
   "public/index.html": "67b068266a06a10d675662f198db912ce3f45ca87dbda7c6fd207d174d4ec8c3",
-  "public/manual.json": "09e8a6df5e2edc027c46b4fcbe5690d32107f09187f8bb40b1c3be95145a0081",
+  "public/manual.json": "87a7a54c9fb9d07af60f247d50b9ec9297a302553d2887e7413979c195ea5519",
   "public/progress.js": "72dd6566d5ae687f38e7b481481959acc15b1c03571715eb282a0f781696dc11",
-  "server.mjs": "42340a3ca6c0618f728910d340e6107c8eed082500fd3dd6862210222eebdbe2"
+  "server.mjs": "4f89274c1a78090a07c9857cccfb7f7edf42a46afa020106d47aedf0214765d0"
  }
 }

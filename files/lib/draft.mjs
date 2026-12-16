@@ -330,6 +330,26 @@ function refreshSummary(req, parsed, md) {
     return null;
   }
 }
+// 그림 모음: 모든 글의 사진(NN.png)을 한 목록으로. 파일은 옮기지 않고 글 폴더에 그대로 둔다.
+export function library() {
+  if (!fs.existsSync(postsDir())) return [];
+  const out = [];
+  for (const f of fs.readdirSync(postsDir()).map(nfc).filter((x) => /^블로그_.*\.md$/.test(x)).sort().reverse()) {
+    const id = f.slice(0, -3);
+    try {
+      const parsed = slots.parse(fs.readFileSync(mdPath(id), 'utf8').replace(/\r\n/g, '\n'));
+      const side = readSide(id);
+      for (const s of parsed.slots) {
+        if (!fs.existsSync(path.join(imagesDir(id), s.file))) continue;
+        const web = `web/${s.file.replace('.png', '.jpg')}`;
+        out.push({ id, n: s.n, file: s.file, thumb: fs.existsSync(path.join(imagesDir(id), web)) ? web : s.file, title: parsed.title, caption: s.caption, heading: s.heading || '', prompt: side.prompts?.[s.n] || '', date: (id.match(/\d{4}-\d{2}-\d{2}/) || [''])[0] });
+      }
+    } catch {
+      // 읽지 못하는 글 하나 때문에 모음 전체가 멈추지 않게 한다
+    }
+  }
+  return out;
+}
 export function save(id, md) {
   checkId(id);
   if (!fs.existsSync(mdPath(id))) throw new Error('글을 찾지 못했습니다.');

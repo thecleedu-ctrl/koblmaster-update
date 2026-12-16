@@ -343,6 +343,7 @@ async function api(req, res, url) {
     return j ? send(res, 200, j) : send(res, 404, { error: '작업을 찾지 못했습니다.' });
   }
   if (p === '/api/posts' && m === 'GET') return send(res, 200, { list: draft.list() });
+  if (p === '/api/library' && m === 'GET') return send(res, 200, { list: draft.library() });
   if (post) {
     const id = decodeURIComponent(post[1]);
     if (!post[2] && m === 'GET') {
@@ -691,7 +692,8 @@ if (isMain) {
     }, 30000).unref();
     engine.check().then((s) => (engineState = s));
     // 원격 업데이트: 켠 뒤 20초, 그 뒤 6시간마다. 글쓰기 중이면 미룬다. 파일이 바뀌면 위의 판 감시가 새 서버로 다시 켠다
-    const pull = () => { if (process.env.KOBL_NO_UPDATE || busy()) return; remote.apply({ install: updateFromSource }).then((r) => { if (!r.latest) console.log('원격 업데이트:', JSON.stringify(r)); }).catch((e) => console.log('원격 업데이트 확인 실패:', e.message)); };
+    // 원본 소스 폴더(.git 있음)에서 켠 서버는 원격 판으로 스스로 덮어쓰지 않는다(고치던 코드가 사라진다)
+    const pull = () => { if (process.env.KOBL_NO_UPDATE || fs.existsSync(path.join(appDir, '.git')) || busy()) return; remote.apply({ install: updateFromSource }).then((r) => { if (!r.latest) console.log('원격 업데이트:', JSON.stringify(r)); }).catch((e) => console.log('원격 업데이트 확인 실패:', e.message)); };
     setTimeout(pull, 20000).unref();
     gate.refresh(); // 사용 상태(중지·기간)를 켤 때와 한 시간마다 확인
     setInterval(() => gate.refresh(), 3600000).unref();

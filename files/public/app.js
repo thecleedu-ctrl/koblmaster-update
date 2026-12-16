@@ -42,6 +42,7 @@ const TABS = [
   ['refresh', '글 살리기'],
   ['schedule', '예약'],
   ['archive', '보관함'],
+  ['library', '그림 모음'],
   ['identity', '정체성'],
   ['setup', '준비 점검'],
   ['guide', '사용법'],
@@ -509,6 +510,7 @@ VIEWS.post = async (id) => {
     ${p.slots.length ? `<div class="imgs">${p.slots.map((s) => `<div class="img" data-n="${s.n}">
       <div class="pic ${s.has ? 'has' : ''}" tabindex="0" role="button" aria-label="사진 ${s.n} 넣기" ${s.has ? `style="background-image:url('${src(s.file)}')"` : ''}>${s.has ? '' : '여기에 그림을 끌어다 놓거나<br>눌러서 고르기'}</div>
       <div class="cap">${s.n}. ${esc(s.caption)}</div>
+      <div class="mk"><button class="b small quiet" data-lib="${s.n}">그림 모음에서</button></div>
       ${s.prompt ? `<div class="prompt">${esc(s.prompt)}</div><div class="mk"><button class="b small" data-gpt="${esc(s.prompt)}">챗지피티로 만들기</button><button class="b small sub" data-gem="${esc(s.prompt)}">제미나이</button><button class="b small quiet" data-copy="${esc(s.prompt)}">복사만</button></div>` : ''}
     </div>`).join('')}</div>` : '<p class="empty">이 글에는 사진 자리가 없습니다. 글에 「> 📷 [이미지 1] 설명」 줄을 넣고 저장하면 생깁니다.</p>'}
     <input type="file" id="pick" accept="image/*" hidden>
@@ -617,6 +619,26 @@ VIEWS.post = async (id) => {
     pic.ondrop = (ev) => { ev.preventDefault(); pic.classList.remove('over'); put(n, ev.dataTransfer.files[0]); };
   });
   $('#pick').onchange = (ev) => { put(target, ev.target.files[0]); ev.target.value = ''; };
+  main.querySelectorAll('[data-lib]').forEach((b) => (b.onclick = async () => {
+    const n = b.dataset.lib;
+    const list = (await api('/api/library')).list.filter((x) => x.id !== p.id);
+    const box = document.createElement('div');
+    box.className = 'libpick';
+    box.innerHTML = `<div class="card"><h2>${n}번 자리에 넣을 그림 <button class="b small quiet" data-close style="float:right">닫기</button></h2><input type="text" id="lpQ" value="${esc(p.slots.find((x) => String(x.n) === n)?.caption || '')}" style="width:100%"><p class="hint">자리 설명과 겹치는 낱말이 많은 그림부터 보입니다. 낱말을 지우면 모두 보입니다.</p><div id="lpG"></div></div>`;
+    document.body.append(box);
+    let shown = list;
+    const draw = () => { shown = libFind(list, $('#lpQ', box).value); $('#lpG', box).innerHTML = libGrid(shown, true); };
+    $('#lpQ', box).oninput = draw; draw();
+    box.onclick = async (ev) => {
+      if (ev.target === box || ev.target.closest('[data-close]')) return box.remove();
+      const c = ev.target.closest('[data-copyp]'); if (c) return libCopy(shown[c.dataset.copyp]);
+      const k = ev.target.closest('[data-pickimg]'); if (!k) return;
+      const x = shown[k.dataset.pickimg];
+      const blob = await fetch(libUrl(x, x.file)).then((r) => r.blob());
+      box.remove();
+      put(n, blob);
+    };
+  }));
   main.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); toast('프롬프트를 복사했습니다'); } catch { toast('복사하지 못했습니다. 글자를 직접 선택해 복사해 주세요'); }
   }));
@@ -1325,6 +1347,37 @@ VIEWS.schedule = async () => {
 };
 
 /* ───── 보관함 ───── */
+/* ───── 그림 모음: 모든 글의 사진을 한곳에서 찾아 다시 쓴다 ───── */
+const libUrl = (x, f) => `/files/${encodeURIComponent(x.id)}/${f}`;
+const libFind = (list, q) => {
+  const words = q.toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if (!words.length) return list;
+  return list
+    .map((x) => { const hay = `${x.title} ${x.caption} ${x.heading} ${x.prompt}`.toLowerCase(); return [x, words.filter((w) => hay.includes(w)).length]; })
+    .filter(([, n]) => n)
+    .sort((a, b) => b[1] - a[1])
+    .map(([x]) => x);
+};
+const libGrid = (list, pick) => list.length ? `<div class="imgs">${list.map((x, i) => `<div class="img">
+  <img class="pic has" loading="lazy" alt="${esc(x.caption)}" src="${libUrl(x, x.thumb)}" style="object-fit:cover;width:100%">
+  <div class="cap">${esc(x.caption)}</div><div class="hint">${esc(x.date)} · ${esc(x.title)}</div>
+  ${x.prompt ? `<div class="prompt">${esc(x.prompt)}</div>` : ''}
+  <div class="mk">${pick ? `<button class="b small" data-pickimg="${i}">이 그림 넣기</button>` : `<button class="b small sub" data-openpost="${i}">글 열기</button>`}${x.prompt ? `<button class="b small quiet" data-copyp="${i}">프롬프트 복사</button>` : ''}</div>
+</div>`).join('')}</div>` : '<p class="empty">찾는 그림이 없습니다. 다른 낱말로 찾아보세요.</p>';
+const libCopy = async (x) => { try { await navigator.clipboard.writeText(x.prompt); toast('프롬프트를 복사했습니다. 비슷한 그림을 새로 만들 때 붙여 넣으세요'); } catch { toast('복사하지 못했습니다'); } };
+VIEWS.library = async () => {
+  const { list } = await api('/api/library');
+  main.innerHTML = `<h1>그림 모음</h1><p class="lead">지금까지 글에 넣은 사진 ${list.length}장을 한곳에 모았습니다. 낱말로 찾아서 프롬프트를 복사해 비슷한 그림을 새로 만들거나, 글 화면의 [그림 모음에서] 로 다른 글에 다시 넣습니다. 사진은 원래 글 폴더에 그대로 있습니다.</p>
+  <div class="card"><input type="text" id="libQ" placeholder="찾을 낱말 (예: 교실, 교재, desk)" style="width:100%"><div id="libG" style="margin-top:12px"></div></div>`;
+  let shown = list;
+  const draw = () => { shown = libFind(list, $('#libQ').value); $('#libG').innerHTML = libGrid(shown); };
+  $('#libQ').oninput = draw; draw();
+  main.onclick = (ev) => {
+    const o = ev.target.closest('[data-openpost]'); if (o) return go('post', shown[o.dataset.openpost].id);
+    const c = ev.target.closest('[data-copyp]'); if (c) libCopy(shown[c.dataset.copyp]);
+  };
+};
+
 VIEWS.archive = async () => {
   const d = await api('/api/posts');
   main.innerHTML = `<h1>보관함</h1><p class="lead">지금까지 쓴 글입니다. 눌러서 고치고 완성본을 다시 만들 수 있습니다.</p>
