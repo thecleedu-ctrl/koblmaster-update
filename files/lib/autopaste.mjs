@@ -8,7 +8,7 @@ import * as final from './final.mjs';
 import * as store from './store.mjs';
 import { blogId } from './naver.mjs';
 
-export const WAIT = { find: 90, text: 0.8, photo: 3.5 };
+export const WAIT = { text: 0.8, photo: 3.5 };
 export const TITLE = '네이버|NAVER|블로그|blog';
 
 const JXA = `ObjC.import('AppKit');ObjC.import('CoreGraphics');
@@ -17,23 +17,22 @@ function run(argv){
   const se=Application('System Events');
   // 크롬은 이름 없는 보조 창(옆 패널 등)을 앞에 둘 때가 있다. 이름이 있는 첫 창을 본 창으로 본다.
   const win=(p)=>{try{const ws=p.windows();for(let i=0;i<ws.length;i++){try{if(ws[i].name())return ws[i]}catch(e){}}}catch(e){}return null};
-  const front=()=>{const p=se.processes.whose({frontmost:true})[0];const w=win(p);return [p.name(),w?String(w.name()):'']};
+  // 창이 사라졌거나 다른 데스크톱에 있으면(-1728) 빈 값을 내어 WRONG_WINDOW 로 끝낸다
+  const front=()=>{try{const p=se.processes.whose({frontmost:true})[0];const w=win(p);return [p.name(),w?String(w.name()):'',w||p.windows()[0]]}catch(e){return ['','',null]}};
   const pb=$.NSPasteboard.generalPasteboard;
-  let f0=front();const re=new RegExp(m.title,'i');
-  for(let t=0;t<m.find&&!re.test(f0[1]);t++){delay(1);f0=front()}
-  if(!re.test(f0[1])) return JSON.stringify({ok:false,code:'WRONG_WINDOW',app:f0[0],title:f0[1]});
-  if(m.auto){ // 창을 찾아 왔으면 본문 자리(창 가운데 조금 아래)를 대신 누른다
-    const w=win(se.processes.byName(f0[0]));const p=w.position(),z=w.size();
-    const pt=$.CGPointMake(p[0]+z[0]/2,p[1]+z[1]*0.6);
-    if(!m.dry){[$.kCGEventLeftMouseDown,$.kCGEventLeftMouseUp].forEach(k=>{$.CGEventPost($.kCGHIDEventTap,$.CGEventCreateMouseEvent(null,k,pt,$.kCGMouseButtonLeft));delay(0.08)})}
-    delay(0.8);
-  } else if(m.click){ // 창을 못 찾았으면 본문을 누르는 한 번의 클릭을 기다렸다가 시작한다
-    let seen=false;
-    for(let t=0;t<m.find*10;t++){const down=$.NSEvent.pressedMouseButtons!==0;if(down)seen=true;else if(seen)break;delay(0.1)}
-    if(!seen) return JSON.stringify({ok:false,code:'NO_CLICK'});
-    delay(0.8);
+  const re=new RegExp(m.title,'i');
+  // 어사이드 브라우저는 창 이름을 비워서 돌려준다. 이름이 비었으면 받아들이고, 이름이 있는데 네이버가 아니면 붙이지 않는다
+  const ok=(f)=>re.test(f[1])||(f[1]===''&&/Aside|Chrome|Whale|Edge|Brave/.test(f[0]));
+  let f0=front();
+  if(!m.dry){ // 네이버 글쓰기 창(앞으로 가져온 창)의 본문 자리를 대신 한 번 누른다
+    let pos,sz;try{pos=f0[2].position();sz=f0[2].size()}catch(e){}
+    if(!ok(f0)||!pos) return JSON.stringify({ok:false,code:'WRONG_WINDOW',app:f0[0],title:f0[1]});
+    // shortcut: 창 가운데 아래쪽(높이 60%)을 본문으로 본다. 새 글쓰기 창 기준이며, 편집기 배치가 바뀌면 자리를 다시 잰다
+    const pt={x:pos[0]+sz[0]/2,y:pos[1]+sz[1]*0.6};
+    for(const t of [$.kCGEventLeftMouseDown,$.kCGEventLeftMouseUp]){$.CGEventPost($.kCGHIDEventTap,$.CGEventCreateMouseEvent(null,t,pt,$.kCGMouseButtonLeft));delay(0.1)}
+    delay(0.8);f0=front();
   }
-  if(!re.test(front()[1])) return JSON.stringify({ok:false,code:'WRONG_WINDOW',app:f0[0],title:front()[1]});
+  if(!ok(f0)) return JSON.stringify({ok:false,code:'WRONG_WINDOW',app:f0[0],title:f0[1]});
   for(let i=0;i<m.segments.length;i++){
     const s=m.segments[i];
     if(front()[0]!==f0[0]) return JSON.stringify({ok:false,code:'FOCUS_LOST',done:i});
@@ -93,8 +92,26 @@ function bringNaver() {
 
 // 글쓰기 창이 없으면 어사이드 브라우저로 내 블로그 글쓰기 화면을 연다(원장 지시 2026-12-08)
 export const writeUrl = (s = store.settings()) => { const id = blogId(s.blogUrl); return id ? `https://blog.naver.com/${id}/postwrite` : null; };
+// «open -b 주소» 는 어사이드에 창이 없을 때 빈 새 탭만 열어(2026-12-17 두 번 확인) 탭 주소를 직접 넣는다. 빈 탭이면 그 탭을 쓰고, 아니면 새 탭을 연다
+const OPEN = `on run argv
+  set u to item 1 of argv
+  using terms from application "Google Chrome"
+    tell application "Aside"
+      activate
+      if (count of windows) is 0 then make new window
+      delay 1
+      tell window 1
+        if URL of active tab starts with "chrome://newtab" then
+          set URL of active tab to u
+        else
+          make new tab with properties {URL:u}
+        end if
+      end tell
+    end tell
+  end using terms from
+end run`;
 function openWrite(url) {
-  return new Promise((resolve) => { const c = spawn('open', ['-b', 'at.studio.AsideBrowser', url], { stdio: 'ignore' }); c.on('error', () => resolve(false)); c.on('close', (code) => resolve(code === 0)); });
+  return new Promise((resolve) => { const c = spawn('osascript', ['-e', OPEN, url], { stdio: 'ignore', timeout: 20000 }); c.on('error', () => resolve(false)); c.on('close', (code) => resolve(code === 0)); });
 }
 // 붙인 뒤 임시저장: 어사이드 에이전트에게 「저장」 단추 한 번만 누르게 한다. 발행은 원장만 한다(2026-11-25 규칙). 네이버 저장 단축키는 확인하지 못해 쓰지 않는다
 export const savePrompt = (title) => `Aside 브라우저에 이미 열려 있는 blog.naver.com 글쓰기 탭(제목 칸: «${title}»)으로 가서 오른쪽 위의 「저장」 단추를 한 번만 눌러 임시저장하세요.
@@ -112,15 +129,51 @@ function saveDraft(title) {
   });
 }
 
+// ① 블로그 열기: 열린 글쓰기 창이 있으면 앞으로 가져오고, 없으면 어사이드 브라우저로 내 블로그 글쓰기를 연다. 붙이지는 않는다
+export async function open() {
+  if (process.platform !== 'darwin') return { ok: false, message: '지금 맥에서만 됩니다.' };
+  if (await bringNaver()) return { ok: true, message: '열려 있던 네이버 글쓰기 창을 앞으로 가져왔습니다. 화면이 다 뜨면 [② 자동 붙이기] 를 누르세요.' };
+  const url = writeUrl();
+  if (!url) return { ok: false, message: '«준비 점검» 에 내 블로그 주소를 먼저 적어 주세요.' };
+  if (!(await openWrite(url))) return { ok: false, message: '어사이드 브라우저를 열지 못했습니다. 네이버 블로그 글쓰기를 직접 열어 주세요.' };
+  return { ok: true, message: '네이버 블로그 글쓰기를 열었습니다. 로그인되어 있는지, 글쓰기 화면이 다 떴는지 확인한 뒤 [② 자동 붙이기] 를 누르세요.' };
+}
+
+// 이 서버가 맥의 «손쉬운 사용» 권한을 가졌는지: 맨 앞 앱 이름을 물어보아 거절되면 권한이 없다
+function canControl() {
+  return new Promise((resolve) => {
+    const c = spawn('osascript', ['-e', 'tell application "System Events" to get name of first process whose frontmost is true'], { stdio: 'ignore', timeout: 10000 });
+    c.on('error', () => resolve(false));
+    c.on('close', (code) => resolve(code === 0));
+  });
+}
+// 권한이 없으면 같은 붙이기 스크립트를 터미널 앱에서 돌린다(터미널에 손쉬운 사용 권한이 있을 때). 결과는 파일로 받는다
+function viaTerminal(mf) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kobl-relay-'));
+  const js = path.join(dir, 'paste.js'); const res = path.join(dir, 'out.txt'); const cmd = path.join(dir, '코블마스터 붙이기.command');
+  fs.writeFileSync(js, JXA);
+  fs.writeFileSync(cmd, `#!/bin/bash\necho "코블마스터가 네이버 글쓰기에 붙이는 중입니다. 이 창은 닫지 말고 손을 떼고 기다려 주세요."\nosascript -l JavaScript "${js}" "${mf}" > "${res}.tmp" 2>&1\nmv "${res}.tmp" "${res}"\nexit\n`);
+  fs.chmodSync(cmd, 0o755);
+  spawn('open', ['-a', 'Terminal', cmd], { stdio: 'ignore' });
+  return new Promise((resolve) => {
+    const end = Date.now() + 600 * 1000; // 붙이기는 길어야 몇 분: 10분이 지나면 멈춘 것으로 본다
+    const tick = () => {
+      if (fs.existsSync(res)) { const t = fs.readFileSync(res, 'utf8'); fs.rmSync(dir, { recursive: true, force: true }); return resolve(/^\s*\{/.test(t) ? { so: t, se: '' } : { so: '', se: t }); }
+      if (Date.now() > end) { fs.rmSync(dir, { recursive: true, force: true }); return resolve({ err: '터미널에서 붙이기가 끝나지 않았습니다' }); }
+      setTimeout(tick, 1000);
+    };
+    tick();
+  });
+}
+
 const MSG = {
-  WRONG_WINDOW: (r) => `네이버 글쓰기 화면을 기다렸지만 열리지 않아 붙이지 않았습니다 (지금 맨 앞: ${r.title || r.app || '알 수 없음'}). 단추를 누른 뒤 네이버 글쓰기 본문을 눌러 주세요.`,
-  NO_CLICK: () => '네이버 글쓰기 본문을 누르시기를 기다렸지만 누르지 않아 붙이지 않았습니다. 단추를 다시 누른 뒤 본문을 한 번 눌러 주세요.',
+  WRONG_WINDOW: (r) => `네이버 글쓰기 창이 맨 앞에 없어 붙이지 않았습니다 (맨 앞: ${r.title || r.app || '알 수 없음'}). [① 블로그 열기] 를 누른 뒤 [② 자동 붙이기] 를 다시 눌러 주세요.`,
   FOCUS_LOST: (r, total) => `붙이는 중에 다른 창으로 바뀌어 ${r.done} / ${total} 에서 멈췄습니다. 네이버 본문에서 붙은 데까지 확인하고, 본문을 비운 뒤 다시 해 주세요.`,
   CLIPBOARD: (r, total) => `사진을 클립보드에 올리지 못해 ${r.done} / ${total} 에서 멈췄습니다.`,
-  PERMISSION: () => '맥의 「손쉬운 사용」 권한이 필요합니다. 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 코블마스터(또는 터미널)를 켠 뒤 다시 눌러 주세요.',
+  PERMISSION: () => '맥의 「손쉬운 사용」 권한이 필요합니다. 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 «터미널» 을 켠 뒤 다시 눌러 주세요(코블마스터는 권한이 없으면 터미널로 붙입니다).',
 };
 
-export async function run(id, onStage = () => {}, { dry = false, title = TITLE, find = WAIT.find, click = true } = {}) {
+export async function run(id, onStage = () => {}, { dry = false, title = TITLE } = {}) {
   if (process.platform !== 'darwin') return { ok: false, message: '자동으로 붙이기는 지금 맥에서만 됩니다.' };
   const segments = final.segments(id);
   const { title: postTitle, tags } = final.titleAndTags(id);
@@ -132,16 +185,14 @@ export async function run(id, onStage = () => {}, { dry = false, title = TITLE, 
   if (segments.length && postTitle) segments.unshift({ title: true, text: postTitle });
   if (!segments.length) return { ok: false, message: '붙일 내용이 없습니다.' };
   const photos = segments.filter((s) => s.file).length;
-  let found = dry ? false : await bringNaver();
-  const url = writeUrl();
-  if (!found && !dry && url) {
-    onStage('어사이드 브라우저로 네이버 블로그 글쓰기를 엽니다');
-    if (await openWrite(url)) for (let i = 0; i < 15 && !found; i += 1) { await new Promise((r) => setTimeout(r, 2000)); found = await bringNaver(); }
-  }
-  onStage(`${found ? '네이버 글쓰기 창을 찾았습니다. 알아서 붙입니다' : '열려 있는 네이버 글쓰기 창을 찾지 못했습니다. 글쓰기 창을 열고 본문을 한 번 눌러 주시면 붙입니다'} (약 ${Math.round(photos * (WAIT.photo + 0.3) + (segments.length - photos) * (WAIT.text + 0.3))}초, 그동안 손을 떼고 기다려 주세요)`);
+  onStage(`네이버 글쓰기 창을 앞으로 가져와 본문을 누르고 붙입니다 (약 ${Math.round(photos * (WAIT.photo + 0.3) + (segments.length - photos) * (WAIT.text + 0.3))}초, 그동안 손을 떼고 기다려 주세요)`);
+  if (!dry) { if (!(await bringNaver())) return { ok: false, message: '열려 있는 네이버 글쓰기 창을 찾지 못했습니다. [① 블로그 열기] 를 먼저 눌러 주세요.' }; await new Promise((r) => setTimeout(r, 1000)); }
   const mf = path.join(os.tmpdir(), `kobl-paste-${process.pid}.json`);
-  fs.writeFileSync(mf, JSON.stringify({ segments, dry, title, find, click, auto: found, text: WAIT.text, photo: WAIT.photo }));
-  const out = await new Promise((resolve) => {
+  fs.writeFileSync(mf, JSON.stringify({ segments, dry, title, text: WAIT.text, photo: WAIT.photo }));
+  const relay = !dry && !(await canControl());
+  if (relay) store.log('자동 붙이기: 코블마스터에 손쉬운 사용 권한이 없어 터미널로 붙입니다');
+  if (relay) onStage('터미널 창이 잠깐 열립니다. 그 창은 그대로 두고 손을 떼고 기다려 주세요');
+  const out = relay ? await viaTerminal(mf) : await new Promise((resolve) => {
     const child = spawn('osascript', ['-l', 'JavaScript', '-e', JXA, mf], { stdio: ['ignore', 'pipe', 'pipe'] });
     let so = ''; let se = '';
     child.stdout.on('data', (d) => (so += d)); child.stderr.on('data', (d) => (se += d));
@@ -151,9 +202,9 @@ export async function run(id, onStage = () => {}, { dry = false, title = TITLE, 
   fs.rmSync(mf, { force: true });
   let r;
   try { r = JSON.parse(out.so); } catch { r = null; }
-  if (!dry) store.log(`자동 붙이기 창찾음=${found} 조각=${segments.length} 사진=${photos} 결과=${r ? `${r.code || 'ok'} done=${r.done ?? '-'} 앞창=${r.title || '-'}` : `오류 ${(out.se || out.err || '').trim().slice(0, 200)}`}`);
+  if (!dry) store.log(`자동 붙이기 조각=${segments.length} 사진=${photos} 결과=${r ? `${r.code || 'ok'} done=${r.done ?? '-'} 앞창=${r.app || '-'}/${r.title || '-'}` : `오류 ${(out.se || out.err || '').trim().slice(0, 200)}`}`);
   if (!r) {
-    const perm = /assistive|not allowed|-1719|-25211|1002/i.test(out.se || out.err || '');
+    const perm = /assistive|not allowed|-1719|-25211|\(1002\)/i.test(out.se || out.err || '');
     return { ok: false, message: perm ? MSG.PERMISSION() : `붙이지 못했습니다. ${(out.se || out.err || '').trim().slice(0, 160)}` };
   }
   let saved = '';

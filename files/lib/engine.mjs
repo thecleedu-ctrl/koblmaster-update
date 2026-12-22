@@ -110,6 +110,21 @@ export async function ask(prompt, { timeoutMs = 600000, noPersist = false } = {}
   return { ok: true, text };
 }
 
+// 웹 검색만 켜고 묻는다. --safe-mode 로 이 컴퓨터의 지시문·기억을 빼야 «처음 묻는 학부모» 가 받을 답과 가까워진다.
+// 옛 클로드코드라 이 옵션이 없으면 기억이 섞인 답이 나오므로, 옵션을 빼고 다시 묻지 않는다.
+export async function askWeb(prompt, { timeoutMs = 240000 } = {}) {
+  const bin = findClaude();
+  if (!bin) return fail('missing');
+  const r = await run(bin, ['-p', '--output-format', 'text', '--safe-mode', '--strict-mcp-config', '--no-session-persistence', '--tools', 'WebSearch', '--allowedTools', 'WebSearch'], prompt, timeoutMs, { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' });
+  if (r.spawnError) return fail('missing', r.err);
+  if (r.timedOut) return fail('timeout');
+  if (/unknown option/i.test(r.err)) return { ...fail('error', r.err), message: '클로드코드가 옛 판이라 AI 노출을 확인하지 못합니다. 터미널에서 claude update 로 새 판을 받은 뒤 다시 눌러 주세요.' };
+  const text = r.out.trim();
+  if (r.code !== 0 || !text) return fail(classify(r.err + '\n' + r.out), r.err || r.out);
+  if (text.length < 300 && classify(text) !== 'error') return fail(classify(text), text);
+  return { ok: true, text };
+}
+
 // 크롬의 Claude 확장 프로그램으로 브라우저를 다루게 한다 (그림 자동 생성에만 쓴다).
 const HEAVY_MCP = ['mcp__rea', 'mcp__plugin_claude-mem_mcp-search'];
 const CHROME_TOOLS = ['tabs_context_mcp', 'tabs_create_mcp', 'navigate', 'computer', 'javascript_tool', 'find', 'read_page', 'tabs_close_mcp'].map((t) => `mcp__claude-in-chrome__${t}`);

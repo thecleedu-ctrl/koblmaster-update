@@ -169,8 +169,8 @@ export function segments(id) {
     run = [];
   };
   for (const b of blocksOf(post).blocks) {
-    // 그림은 대표 그림 한 장과 실사 사진만 붙인다 (소제목 띠·요약 그림·카드는 붙이지 않는다. 원장 결정 2026-12-04).
-    if (b.type === 'photo') { if (b.kind !== 'text' || /(^|\/)thumb\.[a-z]+$/.test(b.file)) { flush(); out.push({ file: path.join(dir, b.file) }); } } else run.push(b);
+    // 그림은 자리마다 모두 붙인다: 대표·소제목 띠·요약 그림·실사 (원장 지시 2026-12-17, 12-04 «띠·요약 빼기»를 바꿈).
+    if (b.type === 'photo') { flush(); out.push({ file: path.join(dir, b.file) }); } else run.push(b);
   }
   flush();
   cardNames(dir).forEach((f) => out.push({ file: path.join(dir, 'cards', f) }));
@@ -298,7 +298,7 @@ button.cp{min-height:32px;padding:2px 10px;font-size:13px;margin-right:6px}detai
 <li>아래 <b>[① 글 복사]</b> 를 누르고 네이버 글쓰기 창의 본문에 붙여 넣습니다. 제목과 태그는 따로 복사해 각 칸에 넣습니다.</li>
 ${photos.length ? `<li><b>[② 사진 한꺼번에 복사]</b> 를 누르고 네이버 본문에 한 번 붙여 넣으면 사진이 순서대로 들어갑니다. 각 [사진 N] 자리로 끌어 옮기고 표시 문구를 지웁니다.</li>
 <li>한 장씩 제자리에 넣으려면 <b>[② 사진 1 / ${photos.length} 복사]</b> 를 누르고, 네이버 본문에서 안내하는 <b>[사진 N]</b> 줄을 세 번 눌러 고른 뒤 붙여 넣습니다. 이것을 사진 수만큼 되풀이합니다. 누를 때마다 다음 사진으로 넘어갑니다.</li>
-${process.platform === 'darwin' ? '<li><b>가장 쉬운 방법:</b> <b>[자동으로 붙이기]</b> 를 누르면 어사이드 브라우저로 내 블로그 글쓰기를 열고(이미 열린 글쓰기 창이 있으면 그 창을 씁니다) 제목·글·사진·이미지 카드·태그를 차례로 붙인 뒤 임시저장합니다. 네이버에 로그인되어 있어야 하고, 끝날 때까지 손을 떼고 기다리세요. 발행은 직접 하세요.</li>' : ''}
+${process.platform === 'darwin' ? '<li><b>가장 쉬운 방법:</b> <b>[① 블로그 열기]</b> 로 내 블로그 글쓰기를 엽니다(이미 열린 창이 있으면 그 창을 가져옵니다). 화면이 다 뜨면 <b>[② 자동 붙이기]</b> 를 누르세요. 코블마스터가 네이버 본문을 대신 누릅니다. 제목·글·사진·이미지 카드·태그를 차례로 붙인 뒤 임시저장합니다. 끝날 때까지 손을 떼고 기다리세요. 발행은 직접 하세요.</li>' : ''}
 <li>한꺼번에 올리고 싶으면 에디터의 [사진] 단추로 <b>${esc(path.basename(dir))}</b> 폴더의 그림을 올려 자리로 옮겨도 됩니다(실사는 <b>web</b> 폴더, 글자 이미지는 <b>text</b> 폴더).</li>
 ` : ''}<li>실사풍 AI 이미지를 썼다면 발행 전에 <b>[AI 활용]</b> 표시를 켭니다.</li>
 </ol>${cardNote}<p class="tipline">붙여 넣은 글의 서식이 깨지면, 메모장에 먼저 붙였다가 다시 복사해서 넣어 보세요. 소제목은 에디터의 제목 스타일로 바꾸고, 문단은 2~3줄로 짧게 둡니다.</p>${checks ? `<p class="check">⚠️ 확인필요가 ${checks}곳 남아 있습니다. 복사한 글에는 들어가지 않으니, 그 자리를 채울지 지울지 먼저 정해 주세요.</p>` : ''}</div>
@@ -307,7 +307,7 @@ ${payload.alts.map((a) => `<li><button class="cp" type="button" data-t="${esc(a.
 <details class="guide"><summary><b>홈페이지에 올릴 때</b> <span class="sm">AI 검색이 읽는 구조화 데이터</span></summary><p class="tipline">학원 홈페이지에 같은 글을 올린다면 글 주소를 넣고 복사해서 페이지의 &lt;head&gt; 안에 붙여 넣으세요. 이 글에 실제로 있는 질문과 답만 들어갑니다. 네이버 블로그만 쓰신다면 필요 없습니다.</p><div class="field"><input type="text" id="ldUrl" placeholder="글 주소 (https://...)" style="flex:1;min-width:200px;font:inherit;padding:8px;border:1px solid #b9c4bd;border-radius:8px"><button class="sub" id="ldCopy" type="button">구조화 데이터 복사</button></div></details>
 <details class="guide"><summary><b>발행 전 확인</b> <span class="sm">눌러서 체크하며 확인하세요</span></summary><ul class="chk">
 ${checklist}</ul></details>
-<div class="bar"><button id="b1">① 글 복사 (사진 자리 표시 포함)</button>${photos.length ? `<button id="b7">② 사진 ${photos.length}장${cardFiles.length ? `+카드 ${cardFiles.length}장` : ''} 한꺼번에 복사</button><button id="b5" class="sub">② 사진 1 / ${photos.length} 복사</button><button id="b6" class="sub" type="button">사진 처음부터</button>` : ''}<button id="b2" class="sub">글만 복사 (표시 없이)</button>${photos.length && process.platform === 'darwin' ? '<button id="b9" type="button">자동으로 붙이기</button>' : ''}${photos.length ? '<div id="now"></div>' : ''}</div>
+<div class="bar"><button id="b1">① 글 복사 (사진 자리 표시 포함)</button>${photos.length ? `<button id="b7">② 사진 ${photos.length}장${cardFiles.length ? `+카드 ${cardFiles.length}장` : ''} 한꺼번에 복사</button><button id="b5" class="sub">② 사진 1 / ${photos.length} 복사</button><button id="b6" class="sub" type="button">사진 처음부터</button>` : ''}<button id="b2" class="sub">글만 복사 (표시 없이)</button>${photos.length && process.platform === 'darwin' ? '<button id="b8" type="button">① 블로그 열기</button><button id="b9" type="button">② 자동 붙이기</button>' : ''}${photos.length ? '<div id="now"></div>' : ''}</div>
 <div class="field"><div><small>제목</small>${esc(payload.title)}</div><button class="sub" id="b3">제목 복사</button></div>
 ${payload.tags ? `<div class="field"><div><small>태그</small>${esc(payload.tags)}</div><button class="sub" id="b4">태그 복사</button></div>` : ''}
 <article>
@@ -358,6 +358,16 @@ async function copyPhoto(n){
   await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>c.toBlob(r,'image/png'))})]);
 }
 // 자동으로 붙이기: 코블마스터가 글 조각과 사진을 차례로 붙여 넣기를 대신 누른다.
+const b8=document.getElementById('b8');
+if(b8){
+  if(!/^http/.test(location.protocol))b8.remove();
+  else b8.onclick=async()=>{
+    b8.disabled=true;const now=document.getElementById('now');
+    try{const j=await (await fetch('/api/post/'+encodeURIComponent(D.id)+'/openwrite',{method:'POST',body:'{}'})).json();now.textContent=j.message}
+    catch(e){now.textContent='블로그를 열지 못했습니다. 코블마스터를 켠 뒤 다시 눌러 주세요.'}
+    b8.disabled=false;
+  };
+}
 const b9=document.getElementById('b9');
 if(b9){
   if(!/^http/.test(location.protocol))b9.remove();

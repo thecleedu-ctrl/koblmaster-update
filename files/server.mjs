@@ -32,6 +32,8 @@ import * as seo from './lib/seo.mjs';
 import * as gate from './lib/gate.mjs';
 import * as schoolpage from './lib/schoolpage.mjs';
 import * as place from './lib/place.mjs';
+import * as placerank from './lib/placerank.mjs';
+import * as aiseo from './lib/aiseo.mjs';
 import * as remote from './lib/remoteupdate.mjs';
 import os from 'node:os';
 
@@ -188,7 +190,7 @@ function startJob(fn) {
 async function api(req, res, url) {
   const p = url.pathname;
   const m = req.method;
-  const post = p.match(/^\/api\/post\/([^/]+)(?:\/(image|final|prompts|auto|rewrite|cards|cards-plan|cards-photos|shares|photos-clipboard|autopaste|homepage))?$/);
+  const post = p.match(/^\/api\/post\/([^/]+)(?:\/(image|final|prompts|auto|rewrite|cards|cards-plan|cards-photos|shares|photos-clipboard|autopaste|openwrite|homepage))?$/);
   if (p === '/api/state' && m === 'GET') return send(res, 200, state());
   if (p === '/api/ping' && m === 'POST') return send(res, 200, { ok: true });
   if (p === '/api/guide-progress' && m === 'GET') {
@@ -229,6 +231,7 @@ async function api(req, res, url) {
     if (b.banned) b.banned = clean(b.banned);
     if (b.phones) b.phones = clean(b.phones);
     if (b.rankKeywords) b.rankKeywords = clean(b.rankKeywords);
+    if (b.placeKeywords) b.placeKeywords = clean(b.placeKeywords).slice(0, 7);
     store.saveSettings(b);
     return send(res, 200, state());
   }
@@ -418,6 +421,7 @@ async function api(req, res, url) {
       });
       return send(res, 200, { job: jid });
     }
+    if (post[2] === 'openwrite' && m === 'POST') return send(res, 200, await autopaste.open());
     if (post[2] === 'autopaste' && m === 'POST') {
       draft.read(id);
       return send(res, 200, { job: startJob((stage) => autopaste.run(id, stage)) });
@@ -475,6 +479,17 @@ async function api(req, res, url) {
     });
     return send(res, 200, { job: jid });
   }
+  if (p === '/api/strategy/place' && m === 'GET') return send(res, 200, placerank.view());
+  if (p === '/api/strategy/place' && m === 'POST') {
+    const jid = startJob(async (stage) => {
+      const r = await placerank.check(stage);
+      return r.ok ? r : { ok: false, engineError: { message: r.message } };
+    });
+    return send(res, 200, { job: jid });
+  }
+  if (p === '/api/strategy/ai' && m === 'GET') return send(res, 200, aiseo.view());
+  if (p === '/api/strategy/ai' && m === 'POST') return send(res, 200, { job: startJob((stage) => aiseo.check(stage)) });
+  if (p === '/api/strategy/ai/record' && m === 'POST') { const b = await json(req); return send(res, 200, aiseo.record(b.engine, b.q, b.answer)); }
   if (p === '/api/strategy/analyze' && m === 'POST') {
     const jid = startJob(async (stage) => {
       const r = await rank.analyze(stage);

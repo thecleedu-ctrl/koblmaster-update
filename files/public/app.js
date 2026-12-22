@@ -969,10 +969,12 @@ VIEWS.place = async () => {
 VIEWS.strategy = async () => {
   const d = await api('/api/strategy');
   const L = await api('/api/learn');
-  const r = d.ranks;
-  const badge = (x) => {
+  const P = await api('/api/strategy/place');
+  const A = await api('/api/strategy/ai');
+  const r = d.ranks, pr = P.ranks;
+  const badge = (x, depth = r?.depth) => {
     if (x.failed) return '<span class="tag">읽지 못함</span>';
-    if (!x.rank) return `<span class="tag need">${r.depth}위 밖</span>${x.trend === 'out' ? ` <span class="down">밀려남 (지난번 ${x.before}위)</span>` : ''}`;
+    if (!x.rank) return `<span class="tag need">${depth}위 밖</span>${x.trend === 'out' ? ` <span class="down">밀려남 (지난번 ${x.before}위)</span>` : ''}`;
     const t = x.trend === 'up' ? `<span class="up">▲ ${x.delta}</span>` : x.trend === 'down' ? `<span class="down">▼ ${-x.delta}</span>` : x.trend === 'in' ? '<span class="up">새로 진입</span>' : '';
     return `<b class="rank">${x.rank}위</b> ${t}`;
   };
@@ -994,6 +996,42 @@ VIEWS.strategy = async () => {
     ${r.rows.map((x) => `<tr><td>${esc(x.school)}</td><td>${esc(x.keyword)}</td><td>${badge(x)}${x.myTitle ? `<br><span class="hint">${esc(x.myTitle)}</span>` : ''}</td><td class="hint">${esc(x.top[0]?.title || '')}</td><td class="act">${x.rank === 1 ? '<span class="tag done">1위</span>' : x.failed ? '' : `<button class="b small" data-top1="${esc(x.keyword)}">1위 만들기</button>${KoblProgress.tag('top1')}`}</td></tr>`).join('')}
     </tbody></table>` : '<p class="empty">아직 확인한 순위가 없습니다. 블로그 주소를 적고 [순위 확인] 을 눌러 주세요.</p>'}
     <details class="more"><summary>검색어 더 넣기</summary><label for="kw">직접 넣는 검색어 <small>쉼표나 줄바꿈으로 나눕니다. 예) 좌동 고등 영어</small></label><textarea id="kw" rows="2">${esc((S.settings.rankKeywords || []).join(', '))}</textarea><div class="btns"><button class="b small sub" id="kwSave">검색어 저장</button></div></details>
+  </div>
+  <div class="card" id="r0p"><h2>네이버 플레이스 1등하기</h2>
+    <p class="hint">동네 검색어로 네이버 플레이스를 찾았을 때 우리 학원이 몇 번째인지 보고, 상위 3곳과 견줘 먼저 채울 것을 알려 드립니다. 광고 자리는 빼고 위에서 50번째까지 봅니다. 보는 사람의 위치에 따라 순위가 다를 수 있고, 1위를 보장하지는 않습니다.</p>
+    ${P.hasUrl ? `<div class="btns" style="margin-top:0"><button class="b" id="plChk">${pr ? '플레이스 순위 다시 확인' : '플레이스 순위 확인'}</button><span class="hint">검색어 ${P.keywords.length}개: ${P.keywords.map(esc).join(', ')}</span></div>` : '<div class="note">네이버 플레이스 주소를 먼저 적어 주세요.</div><div class="btns"><button class="b" data-plgo>플레이스 메뉴로 가기</button></div>'}
+    <div id="plSt"></div>
+    ${pr ? `<p class="hint">${localDay(pr.date)} 확인${pr.prevDate ? ` · 화살표는 ${localDay(pr.prevDate)} 과 견준 것입니다` : ''}</p>
+    <table class="rk"><thead><tr><th>검색어</th><th>우리 학원</th><th>지금 상위 3곳</th></tr></thead><tbody>${pr.rows.map((x) => `<tr><td>${esc(x.keyword)}</td><td>${!x.failed && !x.count ? '<span class="tag">검색 결과 없음</span>' : badge(x, pr.depth)}</td><td class="hint">${x.top.map((t) => `${t.rank}. ${esc(t.name)}`).join('<br>')}</td></tr>`).join('')}</tbody></table>
+    ${P.todo.length ? `<h3>먼저 할 일 <span class="tag ${P.todo.every((x) => x.ok) ? 'done' : 'need'}">${P.todo.filter((x) => x.ok).length} / ${P.todo.length}</span></h3>
+    <ul class="steps" style="list-style:none;padding-left:0">${P.todo.map((x) => `<li>${x.ok ? '✅' : '⬜'} <b>${esc(x.label)}</b> <span class="hint">${esc(x.why)}</span></li>`).join('')}</ul>
+    <div class="btns"><button class="b sub" data-plgo>플레이스 글 짓기로 가기</button><button class="b quiet" data-url="https://new.smartplace.naver.com/">스마트플레이스 열기</button></div>` : '<p class="hint">우리 학원의 플레이스 정보를 읽지 못해 할 일을 뽑지 못했습니다. 잠시 뒤에 다시 확인해 주세요.</p>'}` : ''}
+    <details class="more"><summary>플레이스 검색어 더 넣기</summary><label for="plKw">직접 넣는 검색어 <small>쉼표나 줄바꿈으로 나눕니다. 7개까지. 예) 좌동 고등 영어학원</small></label><textarea id="plKw" rows="2">${esc((S.settings.placeKeywords || []).join(', '))}</textarea><div class="btns"><button class="b small sub" id="plKwSave">검색어 저장</button></div></details>
+  </div>
+  <div class="card" id="r0a"><h2>AI 에서 1등하기 <span class="hint">챗지피티 · 제미나이 · 클로드</span></h2>
+    <p class="hint">학부모가 AI 에게 동네 학원을 물었을 때 우리 학원이 나오는지 보고, 나오게 하려면 무엇을 채울지 알려 드립니다. AI 의 답은 물을 때마다 달라지므로 한 번의 결과보다 «최근 5번 가운데 몇 번» 을 봅니다. 1등을 보장하지는 않습니다.</p>
+    <label for="aiHome">학원 홈페이지 주소</label>
+    <div class="with-btn"><input type="text" id="aiHome" value="${esc(A.homepage)}" placeholder="https://"><button class="b" id="aiChk">${A.site ? 'AI 노출 다시 확인' : 'AI 노출 확인'}</button></div>
+    <p class="hint">홈페이지를 점검하고 클로드에게 질문 ${A.questions.length}개를 직접 물어봅니다. 1~2분 걸리고 클로드 사용량을 조금 씁니다. 챗지피티와 제미나이는 아래에서 답을 붙여 넣어 기록합니다.</p>
+    <div id="aiSt"></div>
+    ${A.rows.some((x) => Object.values(x.cells).some(Boolean)) ? `<table><thead><tr><th>질문</th>${Object.values(A.engines).map((n) => `<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>${A.rows.map((x) => `<tr><td>${esc(x.q)}</td>${Object.keys(A.engines).map((e) => { const c = x.cells[e]; return `<td>${c ? `<span class="tag ${c.mentioned ? 'done' : 'need'}">${c.mentioned ? (c.order ? `${c.order}번째로 나옴` : '나옴') : '안 나옴'}</span><br><span class="hint">최근 ${c.n}번 중 ${c.hits}번${c.cited ? ' · 우리 글이 근거' : ''}</span>` : '<span class="hint">아직</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>` : ''}
+    ${A.sources.length ? `<h3>AI 가 근거로 삼은 곳</h3><p class="hint">AI 가 우리 동네 학원을 답할 때 읽은 사이트입니다. 우리 학원이 등록되어 있는지, 이름·주소·과목이 맞는지 확인합니다.</p><p>${A.sources.map(([d, n]) => `<span class="tag">${esc(d)} ${n}번</span>`).join(' ')}</p>` : ''}
+    ${A.site ? `<h3>홈페이지 점검 <span class="tag ${A.site.items.every((x) => x.ok) ? 'done' : 'need'}">${A.site.items.filter((x) => x.ok).length} / ${A.site.items.length}</span> <span class="hint">${localDay(A.site.date)}</span></h3><ul class="steps" style="list-style:none;padding-left:0">${A.site.items.map((x) => `<li>${x.ok ? '✅' : '⬜'} <b>${esc(x.label)}</b> <span class="hint">${esc(x.why)}</span></li>`).join('')}</ul>
+    ${A.site.blogBlocked?.length ? `<div class="note"><b>네이버 블로그 글은 AI 검색에 잘 나오지 않습니다.</b><br>네이버가 blog.naver.com 의 robots.txt 에서 ${A.site.blogBlocked.map(esc).join('·')} 의 수집을 막고 있습니다. 블로그는 네이버 검색용으로 두고, AI 검색용 글은 홈페이지에 올려 주세요.</div>` : ''}` : ''}
+    <details class="more" ${A.site ? 'open' : ''}><summary>AI 에서 1등하기 전략</summary><ol class="steps">
+      <li><b>홈페이지에 답이 되는 글을 올립니다.</b> 「학교별 페이지」 와 글 보기의 「홈페이지판 만들기」 로 지은 글을 홈페이지에 올립니다. 질문 바로 아래에 답을 먼저 쓰고, 대상 학년·과목·수업 방식을 분명히 적습니다.</li>
+      <li><b>어디서나 같은 이름·주소·전화를 씁니다.</b> 홈페이지, 네이버 플레이스, 구글 비즈니스 프로필, 학원 정보 사이트가 서로 다르면 AI 가 다른 학원으로 볼 수 있습니다.</li>
+      <li><b>챗지피티:</b> 홈페이지가 OAI-SearchBot 을 막지 않아야 검색 답에 나올 수 있습니다. 학습용 GPTBot 과는 다른 로봇입니다.</li>
+      <li><b>제미나이:</b> 구글 검색에 홈페이지가 올라 있어야 하고, Google-Extended 를 막지 않아야 합니다. 구글 서치 콘솔에 사이트맵을 내고, 「플레이스」 메뉴에서 지은 글로 구글 비즈니스 프로필을 채웁니다.</li>
+      <li><b>클로드:</b> Claude-SearchBot 과 Claude-User 를 막지 않아야 합니다.</li>
+      <li><b>한 달에 한 번 다시 확인합니다.</b> 가짜 후기나 AI 만을 위한 글을 대량으로 올리는 방법은 쓰지 않습니다.</li></ol>
+      <div class="btns"><button class="b small sub" data-aigo="schools">학교별 페이지로 가기</button><button class="b small sub" data-aigo="place">플레이스 메뉴로 가기</button></div></details>
+    ${A.questions.length ? `<details class="more"><summary>챗지피티·제미나이 답 기록하기</summary>
+      <p class="hint">① 질문을 복사합니다 ② AI 를 열어 새 대화(되도록 임시 채팅)에 붙여 넣습니다 ③ 나온 답을 통째로 복사해 아래에 붙이고 기록합니다. 답의 글은 저장하지 않고 우리 학원이 나왔는지와 근거 사이트만 남깁니다.</p>
+      <label for="aiQ">질문</label><select id="aiQ">${A.questions.map((q) => `<option>${esc(q)}</option>`).join('')}</select>
+      <div class="btns"><button class="b small sub" id="aiCopy">질문 복사</button><button class="b small quiet" data-url="https://chatgpt.com/">챗지피티 열기</button><button class="b small quiet" data-url="https://gemini.google.com/">제미나이 열기</button></div>
+      <label for="aiAns">AI 의 답</label><textarea id="aiAns" rows="5" placeholder="답을 통째로 붙여 넣어 주세요"></textarea>
+      <div class="btns"><button class="b small" data-airec="chatgpt">챗지피티 답으로 기록</button><button class="b small" data-airec="gemini">제미나이 답으로 기록</button></div></details>` : ''}
   </div>
   <div class="card" id="r1c"><h2>1위 학습 <span class="tag ${L.counts.structured >= 8 ? 'done' : 'need'}">짜임새 ${L.counts.structured}편</span></h2>
     <p class="hint">검색 위쪽 글을 읽을 때마다 탑 3와 급상승 글의 짜임새(도입, 소제목, 문단, 사진 배치, 표, 마무리)를 기록하고, 우리 글과 견줘 규칙을 갱신합니다. 설계도와 규칙은 이후 모든 글과 1위 계획에 자동으로 반영됩니다. 학습은 근거가 쌓일수록 정확해지고, 표본이 적을 때는 「가설」 로만 둡니다.</p>
@@ -1035,6 +1073,43 @@ VIEWS.strategy = async () => {
       go('strategy');
     } catch (e) { toast(e.message); }
   };
+  const goPlaceCard = async () => { await go('strategy'); $('#r0p')?.scrollIntoView(); };
+  if ($('#plChk')) $('#plChk').onclick = async () => {
+    $('#plChk').disabled = true;
+    try {
+      const { job } = await api('/api/strategy/place', {});
+      const lp = live('#plSt', 'placerank'); const res = await waitJob(job, lp.update); lp.stop();
+      if (!res.ok) { $('#plSt').innerHTML = `<div class="note bad">${esc(res.engineError.message)}</div>`; $('#plChk').disabled = false; return; }
+      toast('플레이스 순위를 확인했습니다');
+      if (view === 'strategy') goPlaceCard();
+    } catch (e) { toast(e.message); if ($('#plChk')) $('#plChk').disabled = false; }
+  };
+  $('#plKwSave').onclick = async () => { await api('/api/settings', { placeKeywords: lines($('#plKw').value) }); toast('검색어를 저장했습니다'); goPlaceCard(); };
+  main.querySelectorAll('[data-url]').forEach((b) => (b.onclick = () => window.open(b.dataset.url, '_blank', 'noopener')));
+  main.querySelectorAll('[data-plgo]').forEach((b) => (b.onclick = () => go('place')));
+  const goAiCard = async () => { await go('strategy'); $('#r0a')?.scrollIntoView(); };
+  $('#aiChk').onclick = async () => {
+    $('#aiChk').disabled = true;
+    try {
+      const home = $('#aiHome').value.trim();
+      await api('/api/settings', { homepage: home && !/^https?:\/\//i.test(home) ? `https://${home}` : home });
+      const { job } = await api('/api/strategy/ai', {});
+      const lp = live('#aiSt', 'aiseo'); const res = await waitJob(job, lp.update); lp.stop();
+      if (!res.ok) { if (view === 'strategy') { $('#aiSt').innerHTML = engineError(res.engineError); $('#aiChk').disabled = false; } return; }
+      toast(`클로드에게 ${res.asked}개를 물어 ${res.good}개의 답을 읽었습니다`);
+      if (view === 'strategy') goAiCard();
+    } catch (e) { toast(e.message); if ($('#aiChk')) $('#aiChk').disabled = false; }
+  };
+  main.querySelectorAll('[data-aigo]').forEach((b) => (b.onclick = () => go(b.dataset.aigo)));
+  if ($('#aiCopy')) $('#aiCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#aiQ').value); toast('질문을 복사했습니다'); } catch { toast('복사하지 못했습니다. 질문을 직접 적어 주세요'); } };
+  main.querySelectorAll('[data-airec]').forEach((b) => (b.onclick = async () => {
+    try {
+      const res = await api('/api/strategy/ai/record', { engine: b.dataset.airec, q: $('#aiQ').value, answer: $('#aiAns').value });
+      if (!res.ok) return toast(res.message);
+      toast(res.mentioned ? '기록했습니다. 우리 학원이 나왔습니다' : '기록했습니다. 우리 학원은 나오지 않았습니다');
+      goAiCard();
+    } catch (e) { toast(e.message); }
+  }));
   $('#vocSave').onclick = async () => { const r = await api('/api/voc', { text: $('#voc').value }); $('#voc').value = r.text; toast('저장했습니다. 다음 글부터 반영됩니다'); };
   $('#lrn').onclick = async () => {
     $('#lrn').disabled = true;
