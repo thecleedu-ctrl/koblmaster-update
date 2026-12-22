@@ -232,6 +232,7 @@ async function api(req, res, url) {
     if (b.phones) b.phones = clean(b.phones);
     if (b.rankKeywords) b.rankKeywords = clean(b.rankKeywords);
     if (b.placeKeywords) b.placeKeywords = clean(b.placeKeywords).slice(0, 7);
+    if (typeof b.homepage === 'string') { const h = b.homepage.trim(); b.homepage = h && !/^https?:\/\//i.test(h) ? `https://${h}` : h; }
     store.saveSettings(b);
     return send(res, 200, state());
   }

@@ -206,7 +206,7 @@ VIEWS.identity = async () => {
     </div>
     <details class="more" ${S.identityReady ? 'open' : ''}><summary>더 자세히 설정 (연락처·금지어·강점)</summary>
     <label for="contact">연락처·홈페이지 <small>글 끝 안내문에 들어갑니다</small></label><input type="text" id="contact" value="${esc(s.contact)}">
-    <div class="row"><div><label for="homepage">학원 홈페이지 주소 <small>있을 때만. 홈페이지용 구조화 데이터에 쓰입니다</small></label><input type="text" id="homepage" value="${esc(s.homepage)}" placeholder="https://"></div>
+    <div class="row"><div><label for="homepage">학원 홈페이지 주소 <small>있을 때만. https:// 없이 적어도 자동으로 붙습니다. 홈페이지용 구조화 데이터에 쓰입니다</small></label><input type="text" id="homepage" value="${esc(s.homepage)}" placeholder="https://"></div>
     <div><label for="address">도로명 주소 <small>구·군 아래 번지까지</small></label><input type="text" id="address" value="${esc(s.address)}" placeholder="예) 해운대로 100 3층"></div></div>
     <div class="row">
       <div><label for="phones">글에 나와도 되는 전화번호 <small>이 번호 말고는 점검에서 막습니다</small></label><textarea id="phones" rows="2">${esc((s.phones || []).join('\n'))}</textarea></div>
@@ -1091,8 +1091,7 @@ VIEWS.strategy = async () => {
   $('#aiChk').onclick = async () => {
     $('#aiChk').disabled = true;
     try {
-      const home = $('#aiHome').value.trim();
-      await api('/api/settings', { homepage: home && !/^https?:\/\//i.test(home) ? `https://${home}` : home });
+      await api('/api/settings', { homepage: $('#aiHome').value.trim() });
       const { job } = await api('/api/strategy/ai', {});
       const lp = live('#aiSt', 'aiseo'); const res = await waitJob(job, lp.update); lp.stop();
       if (!res.ok) { if (view === 'strategy') { $('#aiSt').innerHTML = engineError(res.engineError); $('#aiChk').disabled = false; } return; }
